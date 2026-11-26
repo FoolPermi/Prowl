@@ -48,7 +48,29 @@ nonisolated struct WorktreeCreationProgressUpdateThrottle {
 
 struct PendingSidebarReveal: Equatable, Sendable {
   let id: Int
-  let worktreeID: Worktree.ID
+  let target: SidebarScrollID
+}
+
+/// The title prompt for a new or renamed sidebar group (docs-ai 086).
+struct GroupTitlePrompt: Equatable, Identifiable, Sendable {
+  enum Target: Equatable, Hashable, Sendable {
+    case newGroup(containing: Repository.ID)
+    case newEmptyGroup
+    case rename(RepositoryGroup.ID)
+  }
+
+  let target: Target
+  let currentTitle: String
+
+  var id: Target { target }
+}
+
+/// The SF Symbol picker for a sidebar group icon (docs-ai 086).
+struct GroupSymbolPicker: Equatable, Identifiable, Sendable {
+  let groupID: RepositoryGroup.ID
+  let currentSymbol: String?
+
+  var id: RepositoryGroup.ID { groupID }
 }
 
 struct PendingRenameBranchRequest: Equatable, Identifiable, Sendable {
@@ -67,7 +89,7 @@ struct DeleteWorktreeConfirmation: Equatable, Identifiable {
 
 struct ForceDeleteBranchRequest: Equatable {
   let branchName: String
-  let repositoryRootURL: URL
+  let repositoryLocation: RepositoryLocation
   let errorMessage: String
 }
 
@@ -115,6 +137,15 @@ struct RepositoriesFeature {
       "repositories.delayedPRRefresh.\(worktreeID)"
     }
     static let branchNameSuggestion = "repositories.branchNameSuggestion"
+    static func remoteRefreshTimer(_ repositoryID: Repository.ID) -> String {
+      "repositories.remoteRefreshTimer.\(repositoryID)"
+    }
+    static func remoteRefreshRun(_ repositoryID: Repository.ID) -> String {
+      "repositories.remoteRefreshRun.\(repositoryID)"
+    }
+    static func remoteConnectionHold(_ repositoryID: Repository.ID) -> String {
+      "repositories.remoteConnectionHold.\(repositoryID)"
+    }
     static func iconDetection(_ repositoryID: Repository.ID) -> String {
       "repositories.iconDetection.\(repositoryID)"
     }
@@ -133,11 +164,16 @@ struct RepositoriesFeature {
       fetchRemote: Bool,
       placement: WorktreePlacementOverride = WorktreePlacementOverride()
     )
+    /// The prompt could not load, such as when a remote host's home could not be read.
+    case promptLoadFailed(message: String)
     case promptedWorktreeCreationDataLoaded(
       repositoryID: Repository.ID,
       baseRefOptions: [String],
       automaticBaseRef: String,
-      selectedBaseRef: String?
+      selectedBaseRef: String?,
+      /// The host's home for a remote repository, which places its worktrees; nil when
+      /// it could not be read, and for a local repository.
+      remoteHomeDirectory: String? = nil
     )
     case startPromptedWorktreeCreation(
       repositoryID: Repository.ID,
@@ -165,8 +201,10 @@ struct RepositoriesFeature {
       pendingID: Worktree.ID,
       previousSelection: Worktree.ID?,
       repositoryID: Repository.ID,
+      repositoryLocation: RepositoryLocation,
       name: String?,
-      baseDirectory: URL
+      /// The directory this attempt created, if any. Cleanup removes only this directory.
+      worktreeLocation: RepositoryLocation?
     )
     case consumeSetupScript(Worktree.ID)
     case consumeTerminalFocus(Worktree.ID)
@@ -202,7 +240,8 @@ struct RepositoriesFeature {
 
   @CasePathable
   enum WorktreeOrderingAction: Equatable {
-    case repositoriesMoved(IndexSet, Int)
+    /// A sidebar drag of a repository or a group (docs-ai 086 S2).
+    case sidebarItemMoved(SidebarDragItem, SidebarDropDestination)
     case pinnedWorktreesMoved(repositoryID: Repository.ID, IndexSet, Int)
     case unpinnedWorktreesMoved(repositoryID: Repository.ID, IndexSet, Int)
     case pinWorktree(Worktree.ID)
@@ -213,9 +252,29 @@ struct RepositoriesFeature {
   }
 
   @CasePathable
+  enum SidebarGroupAction: Equatable {
+    case newGroupRequested(containing: Repository.ID)
+    case newEmptyGroupRequested
+    case renameGroupRequested(RepositoryGroup.ID)
+    case titlePromptSubmitted(String)
+    case titlePromptCanceled
+    case moveRepositoryToGroup(Repository.ID, RepositoryGroup.ID)
+    case removeRepositoryFromGroup(Repository.ID)
+    case setGroupColor(RepositoryGroup.ID, RepositoryColorChoice?)
+    case setGroupIcon(RepositoryGroup.ID, RepositoryIconSource?)
+    case chooseGroupSymbolRequested(RepositoryGroup.ID)
+    case symbolPickerApplied(String?)
+    case symbolPickerCanceled
+    case importGroupImage(RepositoryGroup.ID, URL)
+    case groupImageImported(RepositoryGroup.ID, importID: UUID, filename: String)
+    case groupImageImportFailed(RepositoryGroup.ID, importID: UUID, message: String)
+    case ungroup(RepositoryGroup.ID)
+  }
+
+  @CasePathable
   enum GithubIntegrationAction: Equatable {
     case delayedPullRequestRefresh(Worktree.ID)
-    case repositoryPullRequestRefreshRequested(repositoryRootURL: URL, worktreeIDs: [Worktree.ID])
+    case repositoryPullRequestRefreshRequested(repositoryLocation: RepositoryLocation, worktreeIDs: [Worktree.ID])
     case refreshGithubIntegrationAvailability
     case githubIntegrationAvailabilityUpdated(Bool)
     case repositoryPullRequestRefreshCompleted(Repository.ID)
@@ -239,14 +298,22 @@ struct RepositoriesFeature {
   @CasePathable
   enum RepositoryManagementAction: Equatable {
     case openRepositories([URL])
+    /// Folders that Finder or the Dock asked to open. They open through `openRepositories` once
+    /// the saved list has restored and no other add/open is in flight.
+    case openSystemFolders([URL])
+    /// Adds a remote folder that the Add Remote Folder sheet checked (docs-ai 084 C1).
+    case openRemoteRepository(RepositoryLocation, kind: Repository.Kind)
     case openRepositoriesFinished(
       [Repository],
       failures: [LoadFailure],
       invalidRoots: [String],
       openFailures: [String],
-      roots: [URL]
+      roots: [RepositoryLocation],
+      /// Remote repositories that the load kept as they were (docs-ai 084 B3f).
+      reusedRemoteRepositoryIDs: Set<Repository.ID> = []
     )
     case requestRemoveRepository(Repository.ID)
+    case requestRemoveFailedRepository(Repository.ID)
     case removeFailedRepository(Repository.ID)
     case removeWorkspaceDeleteFilesChanged(Bool)
     case removeWorkspaceDeleteBranchChanged(String, Bool)
@@ -294,10 +361,40 @@ struct RepositoriesFeature {
   @ObservableState
   struct State: Equatable {
     var repositories: IdentifiedArrayOf<Repository> = []
-    var repositoryRoots: [URL] = []
-    var repositoryOrderIDs: [Repository.ID] = []
+    var repositoryRoots: [RepositoryLocation] = []
+    var sidebarLayout = SidebarLayout()
     var loadFailuresByID: [Repository.ID: String] = [:]
     var gitUnavailableRepositoryIDs: Set<Repository.ID> = []
+    /// Remote folders whose host did not answer at the last load (docs-ai 084 B3e).
+    var loadUnreachableRepositoryIDs: Set<Repository.ID> = []
+    /// Loaded remote repositories whose last poll did not reach the host (B3f). A reload
+    /// that keeps a repository as it was does not touch this mark; a poll does.
+    var pollUnreachableRepositoryIDs: Set<Repository.ID> = []
+    /// Loaded remote repositories whose last poll reached no usable connection for a reason
+    /// the user must fix (a refused login, a changed host key, the kill switch), with that
+    /// reason (docs-ai 084 C1).
+    var pollConnectionFailures: [Repository.ID: String] = [:]
+    /// Remote repositories whose host answered since Prowl started: a live load read them
+    /// through the host, or a poll reached it. Until then a folder shows from the snapshot
+    /// or as a reload kept it, and the toolbar says that Prowl is connecting.
+    var answeredRemoteRepositoryIDs: Set<Repository.ID> = []
+    /// Remote folders whose host could not be reached, at the last load or poll.
+    var unreachableRepositoryIDs: Set<Repository.ID> {
+      loadUnreachableRepositoryIDs.union(pollUnreachableRepositoryIDs)
+    }
+    /// Host profiles whose SSH configuration resolved to another user, host or port
+    /// (docs-ai 084 C1). Every folder on such a host pauses until the user rebinds it. A
+    /// load or poll that passes the authority check, or the rebind, clears the mark.
+    var rebindHostProfileIDs: Set<HostProfile.ID> = []
+    /// The remote git repositories that the refresh cadence polls (B3f).
+    var remoteRefreshRepositoryIDs: Set<Repository.ID> = []
+    var remoteRefreshInFlightIDs: Set<Repository.ID> = []
+    /// Failed polls in a row, for the backoff.
+    var remoteRefreshFailureCounts: [Repository.ID: Int] = [:]
+    /// The remote URL fingerprint of the last poll; a change refreshes pull requests.
+    var remoteRefreshFingerprints: [Repository.ID: String] = [:]
+    /// True while the app is inactive or in the background.
+    var isRemoteRefreshPaused = false
     /// User-defined display titles indexed by `Repository.ID`. Resolved
     /// once on repo discovery (and refreshed when settings change) so
     /// hot-path display sites — sidebar, shelf spine, canvas card,
@@ -333,7 +430,12 @@ struct RepositoriesFeature {
     var lastFocusedWorktreeID: Worktree.ID?
     var preCanvasWorktreeID: Worktree.ID?
     var preCanvasTerminalTargetID: Worktree.ID?
-    var preArchivedWorktreeID: Worktree.ID?
+    var preArchivedSelection: SidebarSelection?
+    var preArchivedWorkspaceChildID: String?
+    var preArchivedCanvasCard: CanvasCardRef?
+    /// Layout (Normal / Canvas / Shelf) that was showing when the archived
+    /// list was opened, so leaving the list can return to it.
+    var preArchivedTopSegment: TopSegment?
     var isShelfActive: Bool = false
     var worktreeHistoryBackStack: [Worktree.ID] = []
     var worktreeHistoryForwardStack: [Worktree.ID] = []
@@ -343,10 +445,22 @@ struct RepositoriesFeature {
     /// The Shelf's book list is derived from this set so a sidebar
     /// worktree that's never been touched does not appear as a spine.
     var openedWorktreeIDs: Set<Worktree.ID> = []
+    /// Set while the launch layout restore re-creates tabs. `openedWorktreeIDs` fills only
+    /// as tabs come back, so nothing folds until the restore finishes.
+    var isLaunchLayoutRestorePending = false
     var launchRestoreMode: LaunchRestoreMode = .lastFocusedWorktree
     var shouldRestoreLastFocusedWorktree = false
     var shouldSelectFirstAfterReload = false
     var isRefreshingWorktrees = false
+    /// A refresh must not cancel an add/open before it has persisted the folders.
+    var isOpeningRepositories = false
+    /// A refresh that arrived during an add/open runs after it instead of cancelling it.
+    var needsReloadAfterOpen = false
+    /// Folders from Finder or the Dock that wait for the saved list to restore or an add/open to finish.
+    var pendingSystemFolderURLs: [URL] = []
+    var canOpenSystemFolders: Bool {
+      snapshotPersistencePhase.hasLoadedLiveRepositories && !isOpeningRepositories
+    }
     var statusToast: StatusToast?
     var snapshotPersistencePhase: SnapshotPersistencePhase = .idle
     var githubIntegrationAvailability: GithubIntegrationAvailability = .unknown
@@ -399,6 +513,8 @@ struct RepositoriesFeature {
     var isSidebarDragActive = false
     var pendingSidebarNotifyReorderIDs: [Worktree.ID] = []
     var showActiveAgentTabTitles = false
+    var showActiveAgentNames = true
+    var showSidebarChangeCounts = true
     var nextCanvasFocusRequestID = 0
     var pendingCanvasFocusRequest: CanvasFocusRequest?
     var nextCanvasCommandRequestID = 0
@@ -411,8 +527,20 @@ struct RepositoriesFeature {
     /// from WorkflowRunsFeature state (docs-ai 063 C2).
     var workflowRoleBadgesBySurfaceID: [UUID: String] = [:]
     @Shared(.appStorage("sidebarCollapsedRepositoryIDs")) var collapsedRepositoryIDs: [Repository.ID] = []
+    /// Repositories whose worktree list shows every row. Absent means collapsed: rows past
+    /// the first few that have no open tab are hidden (docs-ai 094).
+    @Shared(.appStorage("sidebarShowAllWorktreesRepositoryIDs"))
+    var showAllWorktreesRepositoryIDs: [Repository.ID] = []
+    /// Collapsed sidebar groups, as UUID strings (docs-ai 086).
+    @Shared(.appStorage("sidebarCollapsedGroupIDs")) var collapsedGroupIDs: [String] = []
+    var groupTitlePrompt: GroupTitlePrompt?
+    var groupSymbolPicker: GroupSymbolPicker?
+    /// The latest image import of each group. A completion with another ID is stale.
+    var pendingGroupImageImports: [RepositoryGroup.ID: UUID] = [:]
     @Presents var worktreeCreationPrompt: WorktreeCreationPromptFeature.State?
     @Presents var workspaceEditor: WorkspaceEditorFeature.State?
+    /// The Add Remote Folder sheet (docs-ai 084 C1), unless `PROWL_REMOTE_FOLDERS=0`.
+    @Presents var addRemoteFolder: AddRemoteFolderFeature.State?
     @Presents var alert: AlertState<Alert>?
   }
 
@@ -425,7 +553,7 @@ struct RepositoriesFeature {
   }
 
   struct PendingPullRequestRefresh: Equatable {
-    var repositoryRootURL: URL
+    var repositoryLocation: RepositoryLocation
     var worktreeIDs: [Worktree.ID]
   }
 
@@ -443,6 +571,7 @@ struct RepositoriesFeature {
     case worktreeCreation(WorktreeCreationAction)
     case worktreeLifecycle(WorktreeLifecycleAction)
     case worktreeOrdering(WorktreeOrderingAction)
+    case sidebarGroups(SidebarGroupAction)
     case githubIntegration(GithubIntegrationAction)
     case repositoryManagement(RepositoryManagementAction)
     case workspaceCreation(WorkspaceCreationAction)
@@ -457,14 +586,19 @@ struct RepositoriesFeature {
     case setArchivedAutoDeletePeriod(AutoDeletePeriod?, initialTargets: [ArchivedAutoDeleteTarget]? = nil)
     case autoDeleteExpiredArchivedWorktrees
     case deleteExpiredArchivedWorktree(ArchivedAutoDeleteTarget, period: AutoDeletePeriod)
-    case repositoryOrderIDsLoaded([Repository.ID])
+    case sidebarLayoutLoaded(SidebarLayout)
     case worktreeOrderByRepositoryLoaded([Repository.ID: [Worktree.ID]])
     case lastFocusedWorktreeIDLoaded(Worktree.ID?)
     case refreshWorktrees
     case reloadRepositories(animated: Bool)
-    case repositoriesLoaded([Repository], failures: [LoadFailure], roots: [URL], animated: Bool)
+    /// `reusedRemoteRepositoryIDs` are the remote repositories that the load kept as they
+    /// were; the reducer keeps its current version of them, which a poll may have updated
+    /// while the load ran (docs-ai 084 B3f).
+    case repositoriesLoaded(
+      [Repository], failures: [LoadFailure], roots: [RepositoryLocation], animated: Bool,
+      reusedRemoteRepositoryIDs: Set<Repository.ID> = [])
     case refreshAllCustomTitles
-    case refreshCustomTitle(URL)
+    case refreshCustomTitle(RepositoryLocation)
     case customTitlesLoaded([Repository.ID: String])
     case customTitleUpdated(Repository.ID, String?)
     case codeHostsDetected([Repository.ID: CodeHost])
@@ -490,6 +624,7 @@ struct RepositoriesFeature {
     case focusCanvasWorktree(Worktree.ID)
     case selectNextWorktree
     case selectPreviousWorktree
+    case enterCanvasAtLaunch
     case consumeCanvasFocusRequest(Int)
     case requestCanvasCommand(CanvasCommandRequest.Command)
     case consumeCanvasCommandRequest(Int)
@@ -498,6 +633,7 @@ struct RepositoriesFeature {
     case worktreeHistoryBack
     case worktreeHistoryForward
     case revealSelectedWorktreeInSidebar
+    case toggleShowAllWorktrees(Repository.ID)
     case consumePendingSidebarReveal(Int)
     case requestRenameBranchPrompt(Worktree.ID)
     case consumePendingRenameBranchRequest(Int)
@@ -507,10 +643,23 @@ struct RepositoriesFeature {
     case worktreeInfoEvent(WorktreeInfoWatcherClient.Event)
     case worktreeBranchNameLoaded(worktreeID: Worktree.ID, name: String)
     case worktreeLineChangesLoaded(worktreeID: Worktree.ID, changes: GitLineChanges)
+    /// A remote repository's next poll is due, or its worktree was selected (B3f).
+    case remoteRepositoryRefreshDue(Repository.ID)
+    case remoteRepositoryRefreshed(Repository.ID, RemoteRefreshResult)
+    /// The user asked to rebind a host profile whose SSH configuration changed (C1).
+    case remoteHostRebindRequested(HostProfile.ID)
+    case remoteHostRebindResolved(RemoteHostTarget)
+    case remoteHostRebindFailed(String)
+    case remoteHostRebound(HostProfile.ID)
+    /// The app became active (true) or inactive (false).
+    case setRemoteRefreshActive(Bool)
     case workspaceChildrenInfoLoaded([WorkspaceChildInfoUpdate])
     case showToast(StatusToast)
     case dismissToast
     case worktreeCreationPrompt(PresentationAction<WorktreeCreationPromptFeature.Action>)
+    case addRemoteFolder(PresentationAction<AddRemoteFolderFeature.Action>)
+    /// Opens the Add Remote Folder sheet; nothing happens while remote folders are off.
+    case addRemoteFolderRequested
     case workspaceEditor(PresentationAction<WorkspaceEditorFeature.Action>)
     case alert(PresentationAction<Alert>)
     case delegate(Delegate)
@@ -520,6 +669,10 @@ struct RepositoriesFeature {
     let rootID: Repository.ID
     let message: String
     var isGitUnavailable: Bool = false
+    /// A remote folder whose host could not be reached (docs-ai 084 B3e).
+    var isHostUnreachable: Bool = false
+    /// What the failure says about the host profile's target (C1).
+    var authority: RemoteAuthorityCheck = .unknown
   }
 
   struct DeleteWorktreeTarget: Equatable {
@@ -530,6 +683,18 @@ struct RepositoriesFeature {
   struct ArchiveWorktreeTarget: Equatable {
     let worktreeID: Worktree.ID
     let repositoryID: Repository.ID
+  }
+
+  /// Where a repository list for `applyRepositories` comes from. It sets how much
+  /// ID-keyed state the list can prune.
+  enum RepositoryListOrigin: Equatable {
+    /// A live load. `failedRootIDs` are the roots that did not load: their
+    /// worktrees are unknown, so only worktrees that left a loaded repository
+    /// count as removed.
+    case live(failedRootIDs: Set<Repository.ID>)
+    /// The snapshot cache. It is not rewritten while a root fails, so it can be
+    /// out of date; the live load that follows does the pruning.
+    case snapshot
   }
 
   struct ApplyRepositoriesResult {
@@ -572,6 +737,8 @@ struct RepositoriesFeature {
     case confirmArchiveWorktrees([ArchiveWorktreeTarget])
     case confirmForceDeleteBranch(ForceDeleteBranchRequest)
     case confirmRemoveRepository(Repository.ID)
+    case rebindRemoteHost(HostProfile.ID, ConnectionKey)
+    case confirmRemoveFailedRepository(Repository.ID)
     case confirmWorkspaceRootDeletion(
       repositoryID: Repository.ID, rootPath: String, selectionWasRemoved: Bool)
     case keepWorkspaceFolderAfterCleanupFailure(
@@ -603,6 +770,11 @@ struct RepositoriesFeature {
   @Dependency(AnalyticsClient.self) var analyticsClient
   @Dependency(GitClientDependency.self) var gitClient
   @Dependency(GithubCLIClient.self) var githubCLI
+  /// Repository-scoped git operations go through the host (docs-ai 084);
+  /// `gitClient` stays for local URLs that are not a repository's location.
+  var repositoryHost: RepositoryHost { RepositoryHost(local: gitClient, remote: remoteRepositoryHosts) }
+  @Dependency(RemoteRepositoryHostClient.self) var remoteRepositoryHosts
+  @Dependency(RemoteFoldersEnabledKey.self) var remoteFoldersEnabled
   @Dependency(PullRequestRefreshCoordinatorClient.self) var pullRequestRefreshCoordinator
   @Dependency(GithubIntegrationClient.self) var githubIntegration
   @Dependency(OpenURLClient.self) var openURLClient
@@ -614,6 +786,7 @@ struct RepositoriesFeature {
   @Dependency(\.uuid) var uuid
   @Dependency(\.repositoryIconDetector) var repositoryIconDetector
   @Dependency(\.repositoryIconAssetStore) var repositoryIconAssetStore
+  @Dependency(\.groupIconAssetStore) var groupIconAssetStore
 
   var body: some Reducer<State, Action> {
     CombineReducers {
@@ -624,6 +797,7 @@ struct RepositoriesFeature {
       worktreeCreationReducer
       worktreeLifecycleReducer
       worktreeOrderingReducer
+      sidebarGroupsReducer
       githubIntegrationReducer
       repositoryManagementReducer
       workspaceCreationReducer
@@ -645,9 +819,27 @@ struct RepositoriesFeature {
         state.pendingRenameBranchRequest = nil
         return .none
       }
+      Reduce { state, _ in
+        if let prompt = state.groupTitlePrompt, !state.isGroupTitlePromptTargetAvailable(prompt.target) {
+          state.groupTitlePrompt = nil
+        }
+        if let picker = state.groupSymbolPicker, state.sidebarLayout.group(id: picker.groupID) == nil {
+          state.groupSymbolPicker = nil
+        }
+        return .none
+      }
+    }
+    .onChange(of: \.activeAgentOrderInputs) { _, _ in
+      Reduce { state, _ in
+        state.refreshActiveAgentOrder()
+        return .none
+      }
     }
     .ifLet(\.$worktreeCreationPrompt, action: \.worktreeCreationPrompt) {
       WorktreeCreationPromptFeature()
+    }
+    .ifLet(\.$addRemoteFolder, action: \.addRemoteFolder) {
+      AddRemoteFolderFeature()
     }
     .ifLet(\.$workspaceEditor, action: \.workspaceEditor) {
       WorkspaceEditorFeature()

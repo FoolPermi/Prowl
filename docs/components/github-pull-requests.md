@@ -44,9 +44,14 @@ GitHub remote, stale PR badges are cleared.
   time remaining.
 
 PR status can surface as a badge on the worktree and as a summary in the command
-palette. The **PR #N** tag in a sidebar row is a link — click it to open the
-pull request in the browser; right-click the row → **Open Pull Request** does
-the same (falling back to the repository page when no PR URL is known).
+palette. The **PR #N** tag in a sidebar row is plain text, so a click anywhere on
+the row selects the worktree. To open the pull request in the browser,
+right-click the row → **Open Pull Request**, or use the toolbar PR button or its
+shortcut. When the worktree has no PR, the context menu shows **Open Repository
+on GitHub** (or the name of the code host) in its place, which opens the
+repository page. A
+workspace child row has its own **Open Pull Request** in its context menu, shown
+when the child has a pull request.
 
 ## Actions (via Command Palette, when a PR exists)
 
@@ -133,9 +138,10 @@ When GitHub refuses a request for its rate limit:
   `gh run` commands (re-run, copy logs) use REST.
 - A secondary limit (`Retry-After`, "secondary rate limit", abuse detection), or a
   refusal that does not say which limit, holds back every API on that host.
-- Other hosts are not affected. Commands that let `gh` pick the host from the
-  repository's remotes (`gh run`, `gh repo view`, `gh auth status`) share one
-  "default host" group.
+- Other hosts are not affected. `gh run` and pull request commands name their
+  repository (`--repo HOST/OWNER/REPO`), so they count against that host.
+  Commands that let `gh` pick the host from the repository's remotes
+  (`gh repo view`, `gh auth status`) share one "default host" group.
 - It waits as long as GitHub's `Retry-After` header asks. Without one, it waits
   until `X-RateLimit-Reset` when GitHub reports an exhausted budget. Otherwise,
   it waits one minute, then doubles the wait after each further refusal, up to

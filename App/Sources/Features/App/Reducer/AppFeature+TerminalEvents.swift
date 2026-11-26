@@ -66,6 +66,9 @@ extension AppFeature {
       let message = String(localized: "\(name) succeeded in \(formatCustomCommandDuration(durationMs))")
       return .send(.repositories(.showToast(.success(message))))
 
+    case .remoteTerminalFailed(_, let message):
+      return .send(.repositories(.showToast(.warning(message))))
+
     case .runScriptStatusChanged(let worktreeID, let isRunning):
       if isRunning {
         state.runScriptStatusByWorktreeID[worktreeID] = true
@@ -104,13 +107,16 @@ extension AppFeature {
   ) -> Effect<Action>? {
     switch event {
     case .layoutRestored(let selectedWorktreeID):
+      finishLaunchLayoutRestore(state: &state)
       return layoutRestoredEffect(selectedWorktreeID: selectedWorktreeID, state: &state)
 
     case .layoutRestoreFailed(let message):
       appLogger.warning("[LayoutRestore] layoutRestoreFailed: \(message)")
+      finishLaunchLayoutRestore(state: &state)
+      let fallbackSelection = layoutRestoreFallbackSelectionEffect(state: state)
       return .merge(
         .send(.repositories(.showToast(.warning(message)))),
-        applyDefaultViewMode(into: &state)
+        .concatenate(fallbackSelection, applyDefaultViewMode(into: &state))
       )
 
     default:
@@ -167,7 +173,7 @@ extension AppFeature {
       // Launch memory is recorded only once a surface actually exists, so a
       // failed provision or surface creation never shifts Recommended.
       guard let worktree = state.repositories.terminalWorktree(for: worktreeID) else { return .none }
-      @Shared(.userRepositorySettings(worktree.repositoryRootURL)) var userRepositorySettings
+      @Shared(.userRepositorySettings(worktree.repositoryLocation)) var userRepositorySettings
       $userRepositorySettings.withLock { $0.lastLaunchedAgentProfileID = profileID }
       return .none
 
@@ -266,6 +272,16 @@ extension AppFeature {
     return .send(.commandPalette(.setPresented(true)))
   }
 
+  /// The restore settles once, after a provisional or a final request, so a live load that
+  /// arrives later must not request it again.
+  func finishLaunchLayoutRestore(state: inout State) {
+    state.isRestoringLaunchLayout = false
+    state.repositories.isLaunchLayoutRestorePending = false
+    if state.launchRestoreMode == .restoreLayout {
+      state.launchRestoreMode = .lastFocusedWorktree
+    }
+  }
+
   func layoutRestoredEffect(
     selectedWorktreeID: Worktree.ID?,
     state: inout State
@@ -285,8 +301,22 @@ extension AppFeature {
       } else {
         effects.append(.send(.repositories(.selectWorktree(selectedWorktreeID))))
       }
+    } else {
+      effects.append(layoutRestoreFallbackSelectionEffect(state: state))
     }
     return .concatenate([.merge(effects), applyDefaultViewMode(into: &state)])
+  }
+
+  /// Restore clears the selection at launch, so a layout that names no worktree must select one
+  /// the same way a launch without restore does. The Shelf and Canvas default views select their
+  /// own anchor.
+  func layoutRestoreFallbackSelectionEffect(state: State) -> Effect<Action> {
+    @Shared(.settingsFile) var settingsFile
+    guard state.repositories.selection == nil,
+      settingsFile.global.defaultViewMode == .normal,
+      let targetID = defaultViewFallbackSelectionID(in: state.repositories)
+    else { return .none }
+    return defaultViewSelectionEffect(for: targetID, repositories: state.repositories)
   }
 
   func tabCreatedEffect(

@@ -15,13 +15,15 @@ struct ContentView: View {
   @Bindable var store: StoreOf<AppFeature>
   @Bindable var repositoriesStore: StoreOf<RepositoriesFeature>
   let terminalManager: WorktreeTerminalManager
-  @Environment(\.scenePhase) private var scenePhase
-  @Environment(GhosttyShortcutManager.self) private var ghosttyShortcuts
+  // Keep this binding local. Binding it to the store lets SwiftUI's transition
+  // write-backs feed back into the store and loop.
+  @State private var columnVisibility: NavigationSplitViewVisibility
 
   init(store: StoreOf<AppFeature>, terminalManager: WorktreeTerminalManager) {
     self.store = store
     repositoriesStore = store.scope(state: \.repositories, action: \.repositories)
     self.terminalManager = terminalManager
+    _columnVisibility = State(initialValue: store.leftSidebarVisibility)
   }
 
   var body: some View {
@@ -49,150 +51,190 @@ struct ContentView: View {
         }
       }
     )
-    Group {
-      if store.repositories.isInitialLoadComplete {
-        mainSplitView
-      } else {
-        AppLoadingView()
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(.background)
+    // The split view shows from launch, so the sidebar and detail layout stays put while the
+    // repositories load; the detail area shows the loading view meanwhile.
+    mainSplitView
+      .environment(\.surfaceBackgroundOpacity, terminalManager.surfaceBackgroundOpacity())
+      .onChange(of: store.leftSidebarVisibility) { _, newValue in
+        applyStoreVisibility(newValue)
       }
-    }
-    .environment(\.surfaceBackgroundOpacity, terminalManager.surfaceBackgroundOpacity())
-    .onChange(of: mirrors.selectedID) { _, selectedID in
-      if selectedID != nil {
-        repositoriesStore.send(.selectWorktree(nil))
+      .onChange(of: columnVisibility) { _, newValue in
+        sendLocalVisibility(newValue)
       }
-    }
-    .task {
-      store.send(.scenePhaseChanged(scenePhase))
-    }
-    .onChange(of: scenePhase) { _, newValue in
-      store.send(.scenePhaseChanged(newValue))
-    }
-    .fileImporter(
-      isPresented: $repositoriesStore.isOpenPanelPresented.sending(\.setOpenPanelPresented),
-      allowedContentTypes: [.folder],
-      allowsMultipleSelection: true
-    ) { result in
-      switch result {
-      case .success(let urls):
-        store.send(.repositories(.repositoryManagement(.openRepositories(urls))))
-      case .failure:
-        store.send(
-          .repositories(
-            .presentAlert(
-              title: String(localized: "Unable to open folders"),
-              message: String(localized: "Prowl could not read the selected folders.")
+      .background {
+        if mirrors.isEnabled { MirrorRosterDecorationsSync(store: repositoriesStore) }
+      }
+      .onChange(of: mirrors.selectedID) { _, selectedID in
+        if selectedID != nil {
+          repositoriesStore.send(.selectWorktree(nil))
+        }
+      }
+      .fileImporter(
+        isPresented: $repositoriesStore.isOpenPanelPresented.sending(\.setOpenPanelPresented),
+        allowedContentTypes: [.folder],
+        allowsMultipleSelection: true
+      ) { result in
+        switch result {
+        case .success(let urls):
+          store.send(.repositories(.repositoryManagement(.openRepositories(urls))))
+        case .failure:
+          store.send(
+            .repositories(
+              .presentAlert(
+                title: String(localized: "Unable to open folders"),
+                message: String(localized: "Prowl could not read the selected folders.")
+              )
             )
           )
-        )
-      }
-    }
-    .alert($repositoriesStore.scope(state: \.alert, action: \.alert))
-    .alert($store.scope(state: \.alert, action: \.alert))
-    .sheet(item: $repositoriesStore.scope(state: \.worktreeCreationPrompt, action: \.worktreeCreationPrompt)) {
-      promptStore in
-      WorktreeCreationPromptView(store: promptStore)
-    }
-    .sheet(item: $repositoriesStore.scope(state: \.workspaceEditor, action: \.workspaceEditor)) {
-      promptStore in
-      WorkspaceEditorView(store: promptStore)
-    }
-    .sheet(item: renameBranchPromptRequest) { request in
-      RenameBranchPromptView(
-        currentName: request.currentName,
-        onCancel: {
-          repositoriesStore.send(.consumePendingRenameBranchRequest(request.id))
-        },
-        onSubmit: { newName in
-          repositoriesStore.send(.requestRenameBranch(request.worktreeID, newName))
-          repositoriesStore.send(.consumePendingRenameBranchRequest(request.id))
         }
-      )
-      .id(request.id)
-    }
-    .sheet(isPresented: deleteWorktreeConfirmationPresented) {
-      if let confirmation = repositoriesStore.deleteWorktreeConfirmation {
-        DeleteWorktreeConfirmationView(
-          confirmation: confirmation,
-          onDeleteBranchChanged: {
-            repositoriesStore.send(.worktreeLifecycle(.deleteWorktreePromptDeleteBranchChanged($0)))
+      }
+      .alert($repositoriesStore.scope(state: \.alert, action: \.alert))
+      .alert($store.scope(state: \.alert, action: \.alert))
+      .sheet(item: $repositoriesStore.scope(state: \.worktreeCreationPrompt, action: \.worktreeCreationPrompt)) {
+        promptStore in
+        WorktreeCreationPromptView(store: promptStore)
+      }
+      .sheet(item: $repositoriesStore.scope(state: \.addRemoteFolder, action: \.addRemoteFolder)) { sheetStore in
+        AddRemoteFolderView(store: sheetStore)
+      }
+      .sheet(item: $repositoriesStore.scope(state: \.workspaceEditor, action: \.workspaceEditor)) {
+        promptStore in
+        WorkspaceEditorView(store: promptStore)
+      }
+      .sheet(item: groupTitlePrompt) { prompt in
+        GroupTitlePromptView(
+          prompt: prompt,
+          onCancel: {
+            repositoriesStore.send(.sidebarGroups(.titlePromptCanceled))
+          },
+          onSubmit: { title in
+            repositoriesStore.send(.sidebarGroups(.titlePromptSubmitted(title)))
+          }
+        )
+        .id(prompt.id)
+      }
+      .sheet(item: groupSymbolPicker) { picker in
+        TabIconPickerView(
+          initialIcon: picker.currentSymbol,
+          defaultIcon: TabIconSource(systemSymbol: "folder"),
+          title: "Group Icon",
+          subtitle: "Pick a preset or enter any SF Symbol name. The default folder opens with the group.",
+          resetHelp: "Use the default folder icon",
+          presets: RepositoryIconPresets.presets,
+          onApply: { symbolName in
+            repositoriesStore.send(.sidebarGroups(.symbolPickerApplied(symbolName)))
           },
           onCancel: {
-            repositoriesStore.send(.worktreeLifecycle(.deleteWorktreePromptDismissed))
+            repositoriesStore.send(.sidebarGroups(.symbolPickerCanceled))
+          }
+        )
+        .id(picker.id)
+      }
+      .sheet(item: renameBranchPromptRequest) { request in
+        RenameBranchPromptView(
+          currentName: request.currentName,
+          onCancel: {
+            repositoriesStore.send(.consumePendingRenameBranchRequest(request.id))
           },
-          onDelete: {
-            repositoriesStore.send(.worktreeLifecycle(.deleteWorktreePromptConfirmed))
+          onSubmit: { newName in
+            repositoriesStore.send(.requestRenameBranch(request.worktreeID, newName))
+            repositoriesStore.send(.consumePendingRenameBranchRequest(request.id))
+          }
+        )
+        .id(request.id)
+      }
+      .sheet(isPresented: deleteWorktreeConfirmationPresented) {
+        if let confirmation = repositoriesStore.deleteWorktreeConfirmation {
+          DeleteWorktreeConfirmationView(
+            confirmation: confirmation,
+            onDeleteBranchChanged: {
+              repositoriesStore.send(.worktreeLifecycle(.deleteWorktreePromptDeleteBranchChanged($0)))
+            },
+            onCancel: {
+              repositoriesStore.send(.worktreeLifecycle(.deleteWorktreePromptDismissed))
+            },
+            onDelete: {
+              repositoriesStore.send(.worktreeLifecycle(.deleteWorktreePromptConfirmed))
+            }
+          )
+        }
+      }
+      .sheet(isPresented: removeWorkspaceConfirmationPresented) {
+        if let confirmation = repositoriesStore.removeWorkspaceConfirmation {
+          RemoveWorkspaceConfirmationView(
+            confirmation: confirmation,
+            onDeleteFilesChanged: {
+              repositoriesStore.send(.repositoryManagement(.removeWorkspaceDeleteFilesChanged($0)))
+            },
+            onDeleteBranchChanged: {
+              repositoriesStore.send(.repositoryManagement(.removeWorkspaceDeleteBranchChanged($0, $1)))
+            },
+            onCancel: {
+              repositoriesStore.send(.repositoryManagement(.removeWorkspacePromptDismissed))
+            },
+            onRemove: {
+              repositoriesStore.send(.repositoryManagement(.removeWorkspacePromptConfirmed))
+            }
+          )
+        }
+      }
+      .sheet(isPresented: isRunScriptPromptPresented) {
+        RunScriptPromptView(
+          script: runScriptDraft,
+          onCancel: {
+            store.send(.runScriptPromptPresented(false))
+          },
+          onSaveAndRun: {
+            store.send(.saveRunScriptAndRun)
           }
         )
       }
-    }
-    .sheet(isPresented: removeWorkspaceConfirmationPresented) {
-      if let confirmation = repositoriesStore.removeWorkspaceConfirmation {
-        RemoveWorkspaceConfirmationView(
-          confirmation: confirmation,
-          onDeleteFilesChanged: {
-            repositoriesStore.send(.repositoryManagement(.removeWorkspaceDeleteFilesChanged($0)))
-          },
-          onDeleteBranchChanged: {
-            repositoriesStore.send(.repositoryManagement(.removeWorkspaceDeleteBranchChanged($0, $1)))
-          },
-          onCancel: {
-            repositoriesStore.send(.repositoryManagement(.removeWorkspacePromptDismissed))
-          },
-          onRemove: {
-            repositoriesStore.send(.repositoryManagement(.removeWorkspacePromptConfirmed))
-          }
+      .focusedSceneAction(\.toggleLeftSidebarAction, enabled: true) {
+        toggleLeftSidebar()
+      }
+      .focusedSceneValue(\.renameBranchAction, renameBranchAction)
+      .focusedSceneValue(\.revealInSidebarAction, revealInSidebarAction.asFocusedAction())
+      .overlay {
+        CommandPaletteOverlayHost(
+          store: store,
+          terminalManager: terminalManager,
+          showsWorkflowItems: featureFlags.workflowUI
         )
       }
-    }
-    .sheet(isPresented: isRunScriptPromptPresented) {
-      RunScriptPromptView(
-        script: runScriptDraft,
-        onCancel: {
-          store.send(.runScriptPromptPresented(false))
-        },
-        onSaveAndRun: {
-          store.send(.saveRunScriptAndRun)
+      .overlay {
+        if featureFlags.workflowUI, !store.workflowStartFromSettings,
+          let workflowStartStore = store.scope(state: \.workflowStart, action: \.workflowStart.presented)
+        {
+          WorkflowStartOverlayView(store: workflowStartStore)
         }
-      )
-    }
-    .focusedSceneAction(\.toggleLeftSidebarAction, enabled: true) {
-      toggleLeftSidebar()
-    }
-    .focusedSceneValue(\.renameBranchAction, renameBranchAction)
-    .focusedSceneValue(\.revealInSidebarAction, revealInSidebarAction.asFocusedAction())
-    .overlay {
-      CommandPaletteOverlayView(
-        store: store.scope(state: \.commandPalette, action: \.commandPalette),
-        items: CommandPaletteFeature.commandPaletteItems(
-          from: store.repositories,
-          customCommands: store.selectedCustomCommands,
-          runScriptStatusByWorktreeID: store.runScriptStatusByWorktreeID,
-          actionTargetWorktreeID: store.repositories.isShowingCanvas
-            ? terminalManager.canvasFocusedWorktreeID
-            : nil,
-          ghosttyCommands: ghosttyShortcuts.commandPaletteEntries,
-          workflowItems: featureFlags.workflowUI ? store.workflowPaletteItems : []
-        ),
-        resolvedKeybindings: store.resolvedKeybindings
-      )
-    }
-    .overlay {
-      if featureFlags.workflowUI, !store.workflowStartFromSettings,
-        let workflowStartStore = store.scope(state: \.workflowStart, action: \.workflowStart.presented)
-      {
-        WorkflowStartOverlayView(store: workflowStartStore)
       }
-    }
-    .background(windowTabbingDisabler)
+      .background(windowTabbingDisabler)
   }
 
   /// Also carries the ⌘Z route for an emptied worktree (docs-ai 069.002).
   private var windowTabbingDisabler: WindowTabbingDisabler {
     let manager = terminalManager
     return WindowTabbingDisabler(dispatchUndoRedoKey: { manager.performAppUndoRedoKey($0) })
+  }
+
+  private var groupTitlePrompt: Binding<GroupTitlePrompt?> {
+    Binding(
+      get: { repositoriesStore.groupTitlePrompt },
+      set: { newPrompt in
+        guard newPrompt == nil, repositoriesStore.groupTitlePrompt != nil else { return }
+        repositoriesStore.send(.sidebarGroups(.titlePromptCanceled))
+      }
+    )
+  }
+
+  private var groupSymbolPicker: Binding<GroupSymbolPicker?> {
+    Binding(
+      get: { repositoriesStore.groupSymbolPicker },
+      set: { newPicker in
+        guard newPicker == nil, repositoriesStore.groupSymbolPicker != nil else { return }
+        repositoriesStore.send(.sidebarGroups(.symbolPickerCanceled))
+      }
+    )
   }
 
   private var renameBranchPromptRequest: Binding<PendingRenameBranchRequest?> {
@@ -220,11 +262,7 @@ struct ContentView: View {
   }
 
   private var mainSplitView: some View {
-    let visibility = Binding<NavigationSplitViewVisibility>(
-      get: { store.leftSidebarVisibility },
-      set: { store.send(.setLeftSidebarVisibility($0)) }
-    )
-    return NavigationSplitView(columnVisibility: visibility) {
+    NavigationSplitView(columnVisibility: $columnVisibility) {
       SidebarView(store: repositoriesStore, terminalManager: terminalManager)
         .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
     } detail: {
@@ -235,7 +273,17 @@ struct ContentView: View {
       }
     }
     .navigationSplitViewStyle(.automatic)
-    .animation(.easeOut(duration: 0.2), value: store.leftSidebarVisibility)
+  }
+
+  private func applyStoreVisibility(_ newValue: NavigationSplitViewVisibility) {
+    withAnimation(.easeOut(duration: 0.2)) {
+      columnVisibility = newValue
+    }
+  }
+
+  private func sendLocalVisibility(_ newValue: NavigationSplitViewVisibility) {
+    guard newValue != store.leftSidebarVisibility else { return }
+    store.send(.setLeftSidebarVisibility(newValue))
   }
 
   private func toggleLeftSidebar() {
@@ -243,7 +291,8 @@ struct ContentView: View {
   }
 
   private var revealInSidebarAction: (() -> Void)? {
-    guard store.repositories.selectedWorktreeID != nil else { return nil }
+    guard store.repositories.selectedWorktreeID != nil || store.repositories.selectedRepository != nil
+    else { return nil }
     return {
       store.send(.showLeftSidebar)
       store.send(.repositories(.revealSelectedWorktreeInSidebar))
@@ -332,5 +381,36 @@ private struct RunScriptPromptView: View {
     }
     .padding(20)
     .frame(minWidth: 520)
+  }
+}
+
+/// Builds the command palette items only while the palette is open. The items read most of
+/// the repositories state, so building them in `ContentView.body` evaluated the whole window
+/// again on every repositories change, such as each worktree switch.
+private struct CommandPaletteOverlayHost: View {
+  let store: StoreOf<AppFeature>
+  let terminalManager: WorktreeTerminalManager
+  let showsWorkflowItems: Bool
+  @Environment(GhosttyShortcutManager.self) private var ghosttyShortcuts
+
+  var body: some View {
+    CommandPaletteOverlayView(
+      store: store.scope(state: \.commandPalette, action: \.commandPalette),
+      items: store.commandPalette.isPresented ? items : [],
+      resolvedKeybindings: store.resolvedKeybindings
+    )
+  }
+
+  private var items: [CommandPaletteItem] {
+    CommandPaletteFeature.commandPaletteItems(
+      from: store.repositories,
+      customCommands: store.selectedCustomCommands,
+      runScriptStatusByWorktreeID: store.runScriptStatusByWorktreeID,
+      actionTargetWorktreeID: store.repositories.isShowingCanvas
+        ? terminalManager.canvasFocusedWorktreeID
+        : nil,
+      ghosttyCommands: ghosttyShortcuts.commandPaletteEntries,
+      workflowItems: showsWorkflowItems ? store.workflowPaletteItems : []
+    )
   }
 }

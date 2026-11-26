@@ -32,13 +32,7 @@ extension RepositoriesFeature.State {
     if let selectedWorktreeID {
       return worktree(for: selectedWorktreeID)
     }
-    guard let selectedRepository,
-      selectedRepository.capabilities.supportsRunnableFolderActions,
-      !selectedRepository.capabilities.supportsWorktrees
-    else {
-      return nil
-    }
-    return Self.plainFolderWorktree(for: selectedRepository)
+    return selectedRepository?.terminalWorktree
   }
 
   /// The single answer to "which worktree does a worktree-scoped action
@@ -57,38 +51,13 @@ extension RepositoriesFeature.State {
   /// or the synthesized worktree representing a runnable plain-folder
   /// repository (whose repository ID doubles as its terminal target ID).
   func terminalWorktree(for id: Worktree.ID) -> Worktree? {
-    if let worktree = worktree(for: id) {
-      return worktree
-    }
-    guard let repository = repositories[id: id],
-      repository.capabilities.supportsRunnableFolderActions,
-      !repository.capabilities.supportsWorktrees
-    else {
-      return nil
-    }
-    return Self.plainFolderWorktree(for: repository)
-  }
-
-  static func plainFolderWorktree(for repository: Repository) -> Worktree {
-    Worktree(
-      id: repository.id,
-      name: repository.name,
-      detail: repository.rootURL.path(percentEncoded: false),
-      workingDirectory: repository.rootURL,
-      repositoryRootURL: repository.rootURL
-    )
+    worktree(for: id) ?? repositories[id: id]?.terminalWorktree
   }
 
   var terminalStateIDs: Set<Worktree.ID> {
     Set(
       repositories.flatMap { repository -> [Worktree.ID] in
-        if repository.capabilities.supportsWorktrees {
-          repository.worktrees.map(\.id)
-        } else if repository.capabilities.supportsRunnableFolderActions {
-          [repository.id]
-        } else {
-          []
-        }
+        repository.terminalWorktree.map { [$0.id] } ?? repository.worktrees.map(\.id)
       }
     )
   }
@@ -101,7 +70,7 @@ extension RepositoriesFeature.State {
   }
 
   func worktreeID(byOffset offset: Int) -> Worktree.ID? {
-    let rows = orderedWorktreeRows(includingRepositoryIDs: expandedRepositoryIDs)
+    let rows = navigableWorktreeRows(includingRepositoryIDs: visibleExpandedRepositoryIDs)
     guard !rows.isEmpty else { return nil }
     if let currentID = selectedWorktreeID,
       let currentIndex = rows.firstIndex(where: { $0.id == currentID })
@@ -199,7 +168,7 @@ extension RepositoriesFeature.State {
   func plainRepositoryRootsForInfoWatcher() -> [URL] {
     repositories
       .filter { $0.kind == .plain && !$0.isWorkspace }
-      .map { $0.rootURL }
+      .compactMap { $0.location.localURL }
   }
 
   /// Child repositories materialized inside every workspace, resolved to their
@@ -207,11 +176,12 @@ extension RepositoriesFeature.State {
   /// render their sidebar rows. Child id is the working-directory path string,
   /// without the trailing slash macOS 15's Foundation appends (see `PathPolicy`).
   func resolvedWorkspaceChildren(in repository: Repository) -> [ResolvedWorkspaceChild] {
-    guard let workspace = repository.workspace else {
+    // Workspaces are local folders (docs-ai 084 A4a).
+    guard let workspace = repository.workspace, let rootURL = repository.localURL else {
       return []
     }
     return workspace.repositories.map { entry in
-      let url = entry.resolvedURL(relativeTo: repository.rootURL)
+      let url = entry.resolvedURL(relativeTo: rootURL)
       return ResolvedWorkspaceChild(
         id: PathPolicy.trimmingTrailingSlash(url.path(percentEncoded: false)),
         workspaceID: repository.id,
@@ -250,9 +220,13 @@ extension RepositoriesFeature.State {
   func diffTarget(for id: DiffTargetID) -> DiffTarget? {
     switch id {
     case .worktree(let worktreeID):
-      return worktree(for: worktreeID).map(DiffTarget.init(worktree:))
+      guard let worktree = worktree(for: worktreeID), worktree.availability(of: .diff).isAvailable else {
+        return nil
+      }
+      return DiffTarget(worktree: worktree)
     case .workspaceChild(let workspaceID, let path):
       guard let workspaceRepository = repositories[id: workspaceID],
+        let terminalHost = workspaceRepository.terminalWorktree,
         let child = resolvedWorkspaceChildren(in: workspaceRepository).first(where: { $0.id == path })
       else {
         return nil
@@ -265,7 +239,7 @@ extension RepositoriesFeature.State {
         workingDirectory: child.workingDirectory,
         branchName: workspaceChildBranchByID[child.id] ?? child.metadataBranch ?? child.repositoryName,
         repositoryRootURL: child.repositoryRootURL,
-        terminalHost: Self.plainFolderWorktree(for: workspaceRepository),
+        terminalHost: terminalHost,
         terminalWorkingDirectory: child.workingDirectory
       )
     }
@@ -275,6 +249,9 @@ extension RepositoriesFeature.State {
   /// the selected worktree, else the selected workspace child.
   var selectedDiffTargetID: DiffTargetID? {
     if let selectedWorktreeID {
+      guard worktree(for: selectedWorktreeID)?.availability(of: .diff).isAvailable != false else {
+        return nil
+      }
       return .worktree(selectedWorktreeID)
     }
     if let selectedWorkspaceChildID,
@@ -364,8 +341,7 @@ extension RepositoriesFeature.State {
         .compactMap { worktree(for: $0.id) }
         .first
     }
-    guard repository.capabilities.supportsRunnableFolderActions else { return nil }
-    return Self.plainFolderWorktree(for: repository)
+    return repository.terminalWorktree
   }
 
   func pendingWorktree(for id: Worktree.ID?) -> PendingWorktree? {
@@ -389,6 +365,7 @@ extension RepositoriesFeature.State {
       repositoryID: pending.repositoryID,
       name: pending.progress.titleText,
       detail: pending.progress.detailText,
+      folderName: nil,
       info: worktreeInfo(for: pending.id),
       isPinned: false,
       isMainWorktree: false,
@@ -414,6 +391,7 @@ extension RepositoriesFeature.State {
       repositoryID: repositoryID,
       name: worktree.name,
       detail: worktree.detail,
+      folderName: URL(filePath: worktree.location.path, directoryHint: .isDirectory).lastPathComponent,
       info: worktreeInfo(for: worktree.id),
       isPinned: isPinned,
       isMainWorktree: isMainWorktree,
@@ -449,34 +427,29 @@ extension RepositoriesFeature.State {
     repositories[id: id]?.name
   }
 
-  func orderedRepositoryRoots() -> [URL] {
-    let rootsByID = Dictionary(
-      repositoryRoots.map {
-        (PathPolicy.identifier(for: $0), $0.standardizedFileURL)
-      },
-      uniquingKeysWith: { first, _ in first }
-    )
-    var ordered: [URL] = []
+  /// The repository roots in sidebar order, standardized once each; the loaded
+  /// repositories, in their own order, when no roots are known.
+  func orderedRepositoryRoots() -> [RepositoryLocation] {
+    let roots = repositoryRoots.map(\.standardized)
+    let rootsByID = Dictionary(roots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    var ordered: [RepositoryLocation] = []
     var seen: Set<Repository.ID> = []
-    for id in repositoryOrderIDs {
-      if let rootURL = rootsByID[id], seen.insert(id).inserted {
-        ordered.append(rootURL)
+    for id in sidebarLayout.repositoryIDs {
+      if let root = rootsByID[id], seen.insert(id).inserted {
+        ordered.append(root)
       }
     }
-    for rootURL in repositoryRoots {
-      let id = PathPolicy.identifier(for: rootURL)
-      if seen.insert(id).inserted {
-        ordered.append(rootURL.standardizedFileURL)
-      }
+    for root in roots where seen.insert(root.id).inserted {
+      ordered.append(root)
     }
     if ordered.isEmpty {
-      ordered = repositories.map(\.rootURL)
+      ordered = repositories.map(\.location.standardized)
     }
     return ordered
   }
 
   func orderedRepositoryIDs() -> [Repository.ID] {
-    orderedRepositoryRoots().map { PathPolicy.identifier(for: $0) }
+    orderedRepositoryRoots().map(\.id)
   }
 
   func repositoryID(for worktreeID: Worktree.ID?) -> Repository.ID? {
@@ -611,6 +584,26 @@ extension RepositoriesFeature.State {
   }
 
   func worktreeRowSections(in repository: Repository) -> WorktreeRowSections {
+    worktreeRowSections(in: repository, keepingVisible: selectedWorktreeIDsKeptVisible)
+  }
+
+  /// The selected worktrees, which a collapsed list never hides: the sidebar
+  /// multi-selection and the selected worktree.
+  var selectedWorktreeIDsKeptVisible: Set<Worktree.ID> {
+    var worktreeIDs = sidebarSelectedWorktreeIDs
+    if let selectedWorktreeID {
+      worktreeIDs.insert(selectedWorktreeID)
+    }
+    return worktreeIDs
+  }
+
+  /// Builds the repository's rows with `keptWorktreeIDs` standing in for the selection.
+  /// A view passes the selected worktrees its parent resolved, so that its body reads no
+  /// selection state (docs-ai 093).
+  func worktreeRowSections(
+    in repository: Repository,
+    keepingVisible keptWorktreeIDs: Set<Worktree.ID>
+  ) -> WorktreeRowSections {
     let mainWorktree = repository.worktrees.first(where: { isMainWorktree($0) })
     let pinnedWorktrees = orderedPinnedWorktrees(in: repository)
     let unpinnedWorktrees = orderedUnpinnedWorktrees(in: repository)
@@ -626,38 +619,75 @@ extension RepositoriesFeature.State {
       } else {
         nil
       }
-    var pinnedRows: [WorktreeRowModel] = []
-    for worktree in pinnedWorktrees {
-      pinnedRows.append(
-        makeWorktreeRow(
-          worktree,
-          repositoryID: repository.id,
-          isPinned: true,
-          isMainWorktree: false
-        )
-      )
+    let pinnedRows = pinnedWorktrees.map {
+      makeWorktreeRow($0, repositoryID: repository.id, isPinned: true, isMainWorktree: false)
     }
-    var pendingRows: [WorktreeRowModel] = []
-    for pending in pendingEntries {
-      pendingRows.append(makePendingWorktreeRow(pending))
+    let pendingRows = pendingEntries.map { makePendingWorktreeRow($0) }
+    let unpinnedRows = unpinnedWorktrees.map {
+      makeWorktreeRow($0, repositoryID: repository.id, isPinned: false, isMainWorktree: false)
     }
-    var unpinnedRows: [WorktreeRowModel] = []
-    for worktree in unpinnedWorktrees {
-      unpinnedRows.append(
-        makeWorktreeRow(
-          worktree,
-          repositoryID: repository.id,
-          isPinned: false,
-          isMainWorktree: false
-        )
-      )
+    // Main, pinned, and pending rows come first and are never hidden, so only unpinned
+    // rows past the leading rows can be.
+    let leadingRowCount = (mainRow == nil ? 0 : 1) + pinnedRows.count + pendingRows.count
+    var hideableIDs: Set<Worktree.ID> = []
+    for (index, row) in unpinnedRows.enumerated()
+    where leadingRowCount + index >= WorktreeRowSections.collapsedRowCount
+      && isWorktreeHideable(row.id, keepingVisible: keptWorktreeIDs)
+    {
+      hideableIDs.insert(row.id)
     }
     return WorktreeRowSections(
       main: mainRow,
       pinned: pinnedRows,
       pending: pendingRows,
-      unpinned: unpinnedRows
+      unpinned: unpinnedRows,
+      hideableIDs: hideableIDs
     )
+  }
+
+  /// Whether a collapsed list may hide this unpinned worktree when it is past the first
+  /// rows. A worktree with an open tab stays. The selected worktrees (`keptWorktreeIDs`)
+  /// stay too: closing the last tab of the selected worktree leaves it tabless
+  /// (`ensureInitialTab` runs only when the tabs view mounts), and a row must not vanish
+  /// under the cursor. Nothing is hidden while the launch layout restore is pending,
+  /// because `openedWorktreeIDs` fills only as the restored tabs come back.
+  func isWorktreeHideable(_ worktreeID: Worktree.ID, keepingVisible keptWorktreeIDs: Set<Worktree.ID>) -> Bool {
+    if isLaunchLayoutRestorePending { return false }
+    return !openedWorktreeIDs.contains(worktreeID) && !keptWorktreeIDs.contains(worktreeID)
+  }
+
+  func isShowingAllWorktrees(in repositoryID: Repository.ID) -> Bool {
+    showAllWorktreesRepositoryIDs.contains(repositoryID)
+  }
+
+  /// The rows the sidebar shows for the repository, in row order.
+  func visibleWorktreeRows(in repository: Repository) -> [WorktreeRowModel] {
+    worktreeRowSections(in: repository).visibleRows(isShowingAll: isShowingAllWorktrees(in: repository.id))
+  }
+
+  /// Maps a move among the visible unpinned rows to offsets in the repository's full
+  /// unpinned order, the list `unpinnedWorktreesMoved` reorders. Hidden rows keep their
+  /// place between the visible ones. Returns nil for offsets out of range.
+  func fullUnpinnedOrderMove(
+    in repository: Repository,
+    offsets: IndexSet,
+    destination: Int
+  ) -> (offsets: IndexSet, destination: Int)? {
+    let visibleIDs = Set(
+      worktreeRowSections(in: repository)
+        .visibleUnpinned(isShowingAll: isShowingAllWorktrees(in: repository.id))
+        .map(\.id)
+    )
+    let fullOrder = orderedUnpinnedWorktreeIDs(in: repository)
+    let positions = fullOrder.indices.filter { visibleIDs.contains(fullOrder[$0]) }
+    guard offsets.allSatisfy({ positions.indices.contains($0) }),
+      (0...positions.count).contains(destination)
+    else { return nil }
+    let mappedDestination =
+      destination < positions.count
+      ? positions[destination]
+      : (positions.last.map { $0 + 1 } ?? 0)
+    return (IndexSet(offsets.map { positions[$0] }), mappedDestination)
   }
 
   func worktreeRows(in repository: Repository) -> [WorktreeRowModel] {
@@ -667,6 +697,23 @@ extension RepositoriesFeature.State {
 
   func orderedWorktreeRows() -> [WorktreeRowModel] {
     orderedWorktreeRows(includingRepositoryIDs: Set(repositories.map(\.id)))
+  }
+
+  func navigableWorktreeRows() -> [WorktreeRowModel] {
+    navigableWorktreeRows(includingRepositoryIDs: Set(repositories.map(\.id)))
+  }
+
+  /// Rows that keyboard navigation and the numbered shortcuts walk: the visible rows of
+  /// each included repository, without the rows a collapsed list hides.
+  func navigableWorktreeRows(includingRepositoryIDs: Set<Repository.ID>) -> [WorktreeRowModel] {
+    let repositoriesByID = Dictionary(
+      repositories.map { ($0.id, $0) },
+      uniquingKeysWith: { first, _ in first }
+    )
+    return orderedRepositoryIDs()
+      .filter { includingRepositoryIDs.contains($0) }
+      .compactMap { repositoriesByID[$0] }
+      .flatMap { visibleWorktreeRows(in: $0) }
   }
 
   func orderedWorktreeRows(includingRepositoryIDs: Set<Repository.ID>) -> [WorktreeRowModel] {
@@ -682,21 +729,56 @@ extension RepositoriesFeature.State {
 }
 
 struct WorktreeRowSections: Equatable {
+  /// A collapsed list always shows this many rows first, counting the main worktree.
+  static let collapsedRowCount = 3
+
   let main: WorktreeRowModel?
   let pinned: [WorktreeRowModel]
   let pending: [WorktreeRowModel]
   let unpinned: [WorktreeRowModel]
+  /// Unpinned rows that a collapsed list hides: past the first `collapsedRowCount` rows,
+  /// with no open tab, and not selected.
+  let hideableIDs: Set<Worktree.ID>
 
   var allRows: [WorktreeRowModel] {
+    visibleRows(isShowingAll: true)
+  }
+
+  var rowCount: Int {
+    (main == nil ? 0 : 1) + pinned.count + pending.count + unpinned.count
+  }
+
+  func visibleUnpinned(isShowingAll: Bool) -> [WorktreeRowModel] {
+    isShowingAll ? unpinned : unpinned.filter { !hideableIDs.contains($0.id) }
+  }
+
+  /// Every row in row order, without the hidden ones unless the list shows all.
+  func visibleRows(isShowingAll: Bool) -> [WorktreeRowModel] {
     var rows: [WorktreeRowModel] = []
     if let main {
       rows.append(main)
     }
     rows.append(contentsOf: pinned)
     rows.append(contentsOf: pending)
-    rows.append(contentsOf: unpinned)
+    rows.append(contentsOf: visibleUnpinned(isShowingAll: isShowingAll))
     return rows
   }
+
+  /// The control below the rows. A collapsed list offers to show the hidden rows. A list
+  /// that shows all offers to hide them again, disabled while no row can be hidden, and
+  /// shows no control when it is short enough that a collapsed list hides nothing.
+  func footer(isShowingAll: Bool) -> WorktreeListFooter? {
+    if isShowingAll {
+      guard rowCount > Self.collapsedRowCount else { return nil }
+      return .showLess(isEnabled: !hideableIDs.isEmpty)
+    }
+    return hideableIDs.isEmpty ? nil : .showMore(count: hideableIDs.count)
+  }
+}
+
+enum WorktreeListFooter: Equatable {
+  case showMore(count: Int)
+  case showLess(isEnabled: Bool)
 }
 
 extension RepositoriesFeature.State {

@@ -14,6 +14,39 @@ final class DispatchWireModelTests: XCTestCase {
     XCTAssertEqual(actual, input)
   }
 
+  func testDraftPolicyIsAnOptionalAdditiveField() throws {
+    let replace = DispatchInput(pane: "p7", prompt: "hello", onDraft: .replace)
+    let replaceJSON = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: JSONEncoder().encode(replace)) as? [String: Any])
+    XCTAssertEqual(replaceJSON["on_draft"] as? String, "replace")
+    XCTAssertEqual(try JSONDecoder().decode(DispatchInput.self, from: JSONEncoder().encode(replace)), replace)
+
+    let discard = DispatchInput(pane: "p7", prompt: "hello", onDraft: .discard)
+    let discardJSON = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: JSONEncoder().encode(discard)) as? [String: Any])
+    XCTAssertEqual(discardJSON["on_draft"] as? String, "discard")
+    XCTAssertEqual(try JSONDecoder().decode(DispatchInput.self, from: JSONEncoder().encode(discard)), discard)
+
+    // Refusal details from an app that does not know `discard` have no `discardable`.
+    let olderDetails = try JSONDecoder().decode(
+      AgentInputRefusalDetails.self, from: Data(#"{"reason":"draft","replaceable":true,"recovery":"stash"}"#.utf8))
+    XCTAssertFalse(olderDetails.discardable)
+    let details = AgentInputRefusalDetails(reason: .draft, replaceable: true, recovery: .stash, discardable: true)
+    XCTAssertEqual(try JSONDecoder().decode(AgentInputRefusalDetails.self, from: JSONEncoder().encode(details)), details)
+
+    let plain = DispatchInput(pane: "p7", prompt: "hello")
+    let plainJSON = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: JSONEncoder().encode(plain)) as? [String: Any])
+    XCTAssertNil(plainJSON["on_draft"])
+    XCTAssertEqual(plain.draftPolicy, .refuse)
+
+    let legacy = try JSONDecoder().decode(DispatchInput.self, from: Data(#"{"pane":"p7","prompt":"hello"}"#.utf8))
+    XCTAssertNil(legacy.onDraft)
+    XCTAssertEqual(legacy.draftPolicy, .refuse)
+    XCTAssertThrowsError(
+      try JSONDecoder().decode(DispatchInput.self, from: Data(#"{"pane":"p7","prompt":"hello","on_draft":"merge"}"#.utf8)))
+  }
+
   func testDispatchCommandsRoundTripWithStableNames() throws {
     let commands: [Command] = [
       .agentsDispatch(DispatchInput(pane: "p7", prompt: "Round two.\nRe-review the diff.")),

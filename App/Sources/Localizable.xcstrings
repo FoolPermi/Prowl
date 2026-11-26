@@ -207,6 +207,16 @@
         }
       }
     },
+    "%@ has no session for this pane. The ssh client does not send LC_PROWL_PANE (SendEnv), or the server does not accept it (AcceptEnv)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上没有与此窗格对应的会话。原因是 ssh 客户端没有发送 LC_PROWL_PANE（SendEnv），或服务器不接受它（AcceptEnv）。"
+          }
+        }
+      }
+    },
     "%@ has no workspace metadata to update." : {
       "localizations" : {
         "zh-Hans" : {
@@ -307,6 +317,16 @@
         }
       }
     },
+    "%@ is running in this pane. Stop it first, for example with ⌃C." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 正在此窗格中运行。请先停止它，例如按 ⌃C。"
+          }
+        }
+      }
+    },
     "%@ may not be installed" : {
       "localizations" : {
         "zh-Hans" : {
@@ -353,6 +373,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未找到 %@"
+          }
+        }
+      }
+    },
+    "%@ on the host is a file, not a folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机上的 %@ 是文件，不是文件夹。"
           }
         }
       }
@@ -800,6 +830,16 @@
         }
       }
     },
+    "%lld more folders are not shown." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还有 %lld 个文件夹未显示。"
+          }
+        }
+      }
+    },
     "%lld percent complete" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1086,12 +1126,32 @@
     "@%@" : {
       "shouldTranslate" : false
     },
+    "A Git repository or folder on another machine, opened over SSH." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一台机器上的 Git 仓库或文件夹，通过 SSH 打开。"
+          }
+        }
+      }
+    },
     "A broken link exists at %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 处存在一个失效的链接"
+          }
+        }
+      }
+    },
+    "A destination for ssh: user@host, or an alias from your SSH configuration." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh 的目标：user@host，或 SSH 配置中的别名。"
           }
         }
       }
@@ -1126,6 +1186,26 @@
         }
       }
     },
+    "A program in this terminal asks for the clipboard contents. If you allow it, the program receives the contents shown below." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此终端中的程序请求读取剪贴板内容。如果允许，程序将收到下方显示的内容。"
+          }
+        }
+      }
+    },
+    "A program in this terminal asks to replace the clipboard contents with the text shown below." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此终端中的程序请求将剪贴板内容替换为下方显示的文本。"
+          }
+        }
+      }
+    },
     "A prompt template. Prowl sends one instruction to the agent in the current pane and collects its answer." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1142,6 +1222,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 被一个真实的文件或目录占用。Prowl 只管理符号链接，不会删除它；请先手动移除。"
+          }
+        }
+      }
+    },
+    "A repository adds its main worktree; any other folder is added as it is." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仓库会添加其主 worktree；其他文件夹按原样添加。"
+          }
+        }
+      }
+    },
+    "A script is running in this pane. Wait for it or stop it first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此窗格中有脚本正在运行。请等待它结束，或先停止它。"
+          }
+        }
+      }
+    },
+    "A script that Prowl runs on the remote host is missing from the app." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 中缺少 Prowl 在远程主机上运行的脚本。"
           }
         }
       }
@@ -1306,6 +1416,46 @@
         }
       }
     },
+    "Add Project Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加项目分组"
+          }
+        }
+      }
+    },
+    "Add Remote Project" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加远程项目"
+          }
+        }
+      }
+    },
+    "Add Remote Project..." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加远程项目…"
+          }
+        }
+      }
+    },
+    "Add Remote Project…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加远程项目…"
+          }
+        }
+      }
+    },
     "Add Repository" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1356,6 +1506,16 @@
         }
       }
     },
+    "Add Workspace…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加工作区…"
+          }
+        }
+      }
+    },
     "Add a Device" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1396,12 +1556,32 @@
         }
       }
     },
+    "Add a project on another machine over SSH" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 SSH 添加另一台机器上的项目"
+          }
+        }
+      }
+    },
     "Add a repository to create the workspace." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加一个仓库以创建工作区。"
+          }
+        }
+      }
+    },
+    "Add an empty group to the sidebar" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在边栏中添加一个空分组"
           }
         }
       }
@@ -1666,6 +1846,26 @@
         }
       }
     },
+    "Agent Profiles cannot launch in remote projects yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent 配置暂时无法在远程项目中启动。"
+          }
+        }
+      }
+    },
+    "Agent Settings…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent 设置…"
+          }
+        }
+      }
+    },
     "Agent Skills" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1692,6 +1892,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 的 Agent 操作"
+          }
+        }
+      }
+    },
+    "Agent detection connected to %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent 检测已连接到 %@"
+          }
+        }
+      }
+    },
+    "Agent detection for %@: agents are not detected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的 Agent 检测：无法检测 Agent"
+          }
+        }
+      }
+    },
+    "Agent detection on" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent 检测已开启"
+          }
+        }
+      }
+    },
+    "Agent detection over SSH" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 SSH 检测 Agent"
           }
         }
       }
@@ -1736,6 +1976,16 @@
         }
       }
     },
+    "Agent is working" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent 正在工作"
+          }
+        }
+      }
+    },
     "Agent started." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1752,6 +2002,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agent"
+          }
+        }
+      }
+    },
+    "Agents in this pane are detected only when they report their status themselves (OSC 7501)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有当此窗格中的 Agent 自行报告状态（OSC 7501）时，才能检测到它们。"
+          }
+        }
+      }
+    },
+    "Agents not detected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法检测 Agent"
           }
         }
       }
@@ -1816,6 +2086,16 @@
         }
       }
     },
+    "Allow" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许"
+          }
+        }
+      }
+    },
     "Allow Unrestricted" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1836,6 +2116,26 @@
         }
       }
     },
+    "Allow a Program to Read the Clipboard?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许程序读取剪贴板吗？"
+          }
+        }
+      }
+    },
+    "Allow a Program to Write to the Clipboard?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许程序写入剪贴板吗？"
+          }
+        }
+      }
+    },
     "Allow notifications for Prowl in System Settings to show the Dock badge." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1846,12 +2146,32 @@
         }
       }
     },
-    "Allow paired Prowl devices to connect to this Mac" : {
+    "Allow notifications to this device again" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允许已配对的 Prowl 设备连接到这台 Mac"
+            "value" : "重新允许向此设备发送通知"
+          }
+        }
+      }
+    },
+    "Alpha" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpha"
+          }
+        }
+      }
+    },
+    "Alpha feature" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alpha 阶段功能"
           }
         }
       }
@@ -1922,6 +2242,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此 worktree 中已在运行的 Agent 将担任此角色。"
+          }
+        }
+      }
+    },
+    "An agent finished" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent 已完成"
+          }
+        }
+      }
+    },
+    "An agent needs your attention" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent 需要你处理"
+          }
+        }
+      }
+    },
+    "An agent runs in this pane. Send your message to the agent instead." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此窗格中正在运行 Agent。请改为向 Agent 发送消息。"
+          }
+        }
+      }
+    },
+    "An agent started in this pane." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此窗格中已启动 Agent。"
           }
         }
       }
@@ -2196,6 +2556,16 @@
         }
       }
     },
+    "Archive scripts do not run for remote projects." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "归档脚本不会为远程项目运行。"
+          }
+        }
+      }
+    },
     "Archive selected" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2327,6 +2697,16 @@
         }
       }
     },
+    "Ask again after Prowl restarts." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 重启后再次询问。"
+          }
+        }
+      }
+    },
     "Ask before quitting Prowl" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2343,6 +2723,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "创建新 worktree 前询问分支名称和基线引用。"
+          }
+        }
+      }
+    },
+    "Asking agents to read the docs first" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在劝 Agent 先看文档再动手"
           }
         }
       }
@@ -2553,6 +2943,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "二进制文件。请打开 Bundle 查看。"
+          }
+        }
+      }
+    },
+    "Bisecting the slow part" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在二分查找到底哪里慢"
           }
         }
       }
@@ -3017,6 +3417,16 @@
         }
       }
     },
+    "Cannot open" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开"
+          }
+        }
+      }
+    },
     "Cannot parse the file." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3037,6 +3447,16 @@
         }
       }
     },
+    "Cannot read the paired devices: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取已配对的设备：%@"
+          }
+        }
+      }
+    },
     "Cannot resolve the address %@. Check the name or use an IP address." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3047,22 +3467,22 @@
         }
       }
     },
-    "Cannot start Host: %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法启动主机：%@"
-          }
-        }
-      }
-    },
     "Cannot start display replica." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法启动显示副本。"
+          }
+        }
+      }
+    },
+    "Cannot start listening: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法开始监听：%@"
           }
         }
       }
@@ -3327,6 +3747,16 @@
         }
       }
     },
+    "Check the host and add the project (Return)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查主机并添加项目（Return）"
+          }
+        }
+      }
+    },
     "Check this folder's permissions and Git configuration, then retry." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3357,12 +3787,42 @@
         }
       }
     },
+    "Checking that nobody pushed to main" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在排查谁偷偷推了 main"
+          }
+        }
+      }
+    },
+    "Checking the host…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查主机…"
+          }
+        }
+      }
+    },
     "Checkout" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "检出"
+          }
+        }
+      }
+    },
+    "Cherry-picking the good ideas" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在 cherry-pick 神之一手"
           }
         }
       }
@@ -3597,6 +4057,16 @@
         }
       }
     },
+    "Choose an image to use as this group's icon." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择一张图像作为此分组的图标。"
+          }
+        }
+      }
+    },
     "Choose an image to use as this repository's icon." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3627,12 +4097,12 @@
         }
       }
     },
-    "Choose the Wi-Fi or VPN address reachable from your Mirror device" : {
+    "Choose the Wi-Fi or VPN address that the other device can reach" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择镜像设备可访问的 Wi-Fi 或 VPN 地址"
+            "value" : "选择另一台设备可访问的 Wi-Fi 或 VPN 地址"
           }
         }
       }
@@ -3647,12 +4117,62 @@
         }
       }
     },
+    "Choose the background color of this group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择此分组的背景颜色"
+          }
+        }
+      }
+    },
     "Choose the built-in or external monitor that shows Agent Island" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择用于显示 Agent 灵动岛的内置或外接显示器"
+          }
+        }
+      }
+    },
+    "Choose the device that you want to pair with this Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要与这台 Mac 配对的设备"
+          }
+        }
+      }
+    },
+    "Choose the folder from the folders on the host" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从主机上的文件夹中选择"
+          }
+        }
+      }
+    },
+    "Choose the icon of this group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择此分组的图标"
+          }
+        }
+      }
+    },
+    "Choose the order of the rows in the Active Agents panel and in Agent Island." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择活跃 Agent 面板和 Agent 灵动岛中各行的顺序。"
           }
         }
       }
@@ -3693,6 +4213,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择此命令的运行位置，并编辑此仓库自定义命令使用的脚本。"
+          }
+        }
+      }
+    },
+    "Choose whether Prowl may connect to the host of this SSH session to detect agents." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择是否允许 Prowl 连接此 SSH 会话的主机以检测 Agent。"
           }
         }
       }
@@ -3827,12 +4357,12 @@
         }
       }
     },
-    "Click Add to add one." : {
+    "Click Add to add one. You can also drop folders here." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点击“添加”以添加一个。"
+            "value" : "点击“添加”以添加一个。也可以将文件夹拖放到这里。"
           }
         }
       }
@@ -3897,12 +4427,22 @@
         }
       }
     },
-    "Client" : {
+    "Clipboard contents" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "客户端"
+            "value" : "剪贴板内容"
+          }
+        }
+      }
+    },
+    "Clipboard image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪贴板图像"
           }
         }
       }
@@ -3943,6 +4483,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "克隆 %1$@，新建分支 %2$@"
+          }
+        }
+      }
+    },
+    "Clone Repository…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "克隆仓库…"
           }
         }
       }
@@ -4357,6 +4907,16 @@
         }
       }
     },
+    "Close without adding a project (Esc)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭且不添加项目（Esc）"
+          }
+        }
+      }
+    },
     "Close without creating a profile." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4417,16 +4977,6 @@
         }
       }
     },
-    "Closing this panel keeps Host running." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭此面板后，主机仍会继续运行。"
-          }
-        }
-      }
-    },
     "Code Host" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4463,6 +5013,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部折叠"
+          }
+        }
+      }
+    },
+    "Collapse Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折叠分组"
+          }
+        }
+      }
+    },
+    "Collapse all groups and repositories" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折叠所有分组和仓库"
           }
         }
       }
@@ -4637,6 +5207,16 @@
         }
       }
     },
+    "Compacting yesterday's context" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在把昨天的上下文压成饼干"
+          }
+        }
+      }
+    },
     "Comparing committed changes against %@ (%@)" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4727,32 +5307,62 @@
         }
       }
     },
-    "Connect to Host" : {
+    "Connect Again" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "连接到主机"
+            "value" : "重新连接"
           }
         }
       }
     },
-    "Connect to a New Host…" : {
+    "Connect to Another Mac" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "连接到新主机…"
+            "value" : "连接到另一台 Mac"
           }
         }
       }
     },
-    "Connect to this Host and select a pane" : {
+    "Connect to This Mac" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "连接到此主机并选择窗格"
+            "value" : "连接到这台 Mac"
+          }
+        }
+      }
+    },
+    "Connect to a Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接到 Mac"
+          }
+        }
+      }
+    },
+    "Connect to a Mac…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接到 Mac…"
+          }
+        }
+      }
+    },
+    "Connect to the saved Mac and select a pane" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接到这台已保存的 Mac 并选择窗格"
           }
         }
       }
@@ -4777,12 +5387,52 @@
         }
       }
     },
+    "Connected to %@. Agents are not detected." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接到 %@。无法检测 Agent。"
+          }
+        }
+      }
+    },
     "Connected · %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "已连接 · %@"
+          }
+        }
+      }
+    },
+    "Connected." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接。"
+          }
+        }
+      }
+    },
+    "Connected. Agents in this pane are detected." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接。正在检测此窗格中的 Agent。"
+          }
+        }
+      }
+    },
+    "Connecting to the host…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在连接主机…"
           }
         }
       }
@@ -4853,6 +5503,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "控制 Prowl 在解析完配置、必需的角色选择和验证结果后，是否显示启动面板。"
+          }
+        }
+      }
+    },
+    "Convincing the linter to relax" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在劝 linter 别那么较真"
           }
         }
       }
@@ -4963,6 +5623,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制详细信息"
+          }
+        }
+      }
+    },
+    "Copy Link" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制链接"
           }
         }
       }
@@ -6237,6 +6907,16 @@
         }
       }
     },
+    "Deny" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拒绝"
+          }
+        }
+      }
+    },
     "Description" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6253,6 +6933,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "详细信息"
+          }
+        }
+      }
+    },
+    "Detect agents in SSH sessions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检测 SSH 会话中的 Agent"
+          }
+        }
+      }
+    },
+    "Detect agents in SSH sessions. You can turn it off in Settings › Agents › Display." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检测 SSH 会话中的 Agent。可在“设置 › Agent › 显示”中关闭。"
+          }
+        }
+      }
+    },
+    "Detect agents in SSH sessions?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检测 SSH 会话中的 Agent？"
+          }
+        }
+      }
+    },
+    "Detect agents on %@?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检测 %@ 上的 Agent？"
+          }
+        }
+      }
+    },
+    "Detect agents on %@? Prowl waits for your answer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检测 %@ 上的 Agent？Prowl 正在等待你的回答。"
           }
         }
       }
@@ -6283,6 +7013,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检测在添加仓库时于本地运行。它不会替换你选择的图标；关闭后，已检测到的图标保持不变。"
+          }
+        }
+      }
+    },
+    "Device to pair" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要配对的设备"
           }
         }
       }
@@ -6343,6 +7083,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diff 与拉取请求"
+          }
+        }
+      }
+    },
+    "Diffs are not available for remote projects." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程项目不支持 Diff。"
           }
         }
       }
@@ -6457,22 +7207,22 @@
         }
       }
     },
+    "Disconnect all devices and stop listening; local terminals keep running" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开所有设备并停止监听；本地终端继续运行"
+          }
+        }
+      }
+    },
     "Disconnect mirror of %@ from %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "断开 %1$@ 与 %2$@ 的镜像"
-          }
-        }
-      }
-    },
-    "Disconnect mirrors and stop listening; local terminals keep running" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "断开所有镜像并停止监听；本地终端继续运行"
           }
         }
       }
@@ -6513,6 +7263,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已断开"
+          }
+        }
+      }
+    },
+    "Disconnected from %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已断开与 %@ 的连接"
           }
         }
       }
@@ -6627,6 +7387,16 @@
         }
       }
     },
+    "Display the agent name before the repository name. When off, the name shows on hover." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在仓库名称前显示 Agent 名称。关闭后，悬停时才显示名称。"
+          }
+        }
+      }
+    },
     "Do nothing" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6693,6 +7463,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拖动空白区域、按住中键拖动，或双指轻扫"
+          }
+        }
+      }
+    },
+    "Drag projects here to add them" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将项目拖到此处以添加"
           }
         }
       }
@@ -6947,6 +7727,16 @@
         }
       }
     },
+    "Enable Remote Mirror" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用远程镜像"
+          }
+        }
+      }
+    },
     "Enable this workflow before running." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6963,6 +7753,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已启用"
+          }
+        }
+      }
+    },
+    "Enclosing Folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上级文件夹"
           }
         }
       }
@@ -6997,12 +7797,12 @@
         }
       }
     },
-    "Enter a fresh code from Host instead of using saved device access" : {
+    "Enter a host, such as user@example.com or an alias from your SSH configuration." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "输入主机上的新配对码，不使用已保存的设备授权"
+            "value" : "输入主机，例如 user@example.com 或 SSH 配置中的别名。"
           }
         }
       }
@@ -7023,6 +7823,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入名称。"
+          }
+        }
+      }
+    },
+    "Enter a new code from the other Mac instead of the saved access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入另一台 Mac 上的新配对码，不使用已保存的访问权限"
           }
         }
       }
@@ -7077,16 +7887,6 @@
         }
       }
     },
-    "Enter another Mac’s address and its pairing code" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "输入另一台 Mac 的地址及其配对码"
-          }
-        }
-      }
-    },
     "Enter the Host address." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7097,12 +7897,32 @@
         }
       }
     },
+    "Enter the address of another Mac and its pairing code" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入另一台 Mac 的地址及其配对码"
+          }
+        }
+      }
+    },
     "Enter the current 8-character pairing code shown on Host." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入主机上当前显示的 8 位配对码。"
+          }
+        }
+      }
+    },
+    "Enter the folder's path on the host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入文件夹在主机上的路径。"
           }
         }
       }
@@ -7163,6 +7983,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有已打开的仓库都已在此工作区中"
+          }
+        }
+      }
+    },
+    "Every worktree has an open tab" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个 worktree 都有打开的标签页"
           }
         }
       }
@@ -7324,6 +8154,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部展开"
+          }
+        }
+      }
+    },
+    "Expand Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开分组"
+          }
+        }
+      }
+    },
+    "Expand all groups and repositories" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开所有分组和仓库"
           }
         }
       }
@@ -7578,6 +8428,16 @@
         }
       }
     },
+    "Feeding the cat" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在喂猫"
+          }
+        }
+      }
+    },
     "Fetch pull request state" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7759,6 +8619,16 @@
         }
       }
     },
+    "Finder is not available for remote projects." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程项目不支持访达。"
+          }
+        }
+      }
+    },
     "Finished in %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7889,6 +8759,16 @@
         }
       }
     },
+    "Folders on the host" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机上的文件夹"
+          }
+        }
+      }
+    },
     "Follow Repo Color Setting" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7975,6 +8855,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 worktree 历史中前进"
+          }
+        }
+      }
+    },
+    "Garbage-collecting excuses" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在回收没用的借口"
           }
         }
       }
@@ -8085,6 +8975,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Git 已不再识别此 worktree：%@"
+          }
+        }
+      }
+    },
+    "Git on the remote host refused the repository: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机上的 Git 拒绝了该仓库：%@"
+          }
+        }
+      }
+    },
+    "Git repository" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git 仓库"
+          }
+        }
+      }
+    },
+    "Git was not found on the remote host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机上找不到 Git。"
           }
         }
       }
@@ -8309,6 +9229,16 @@
         }
       }
     },
+    "Go to the enclosing folder (⌘↑)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往上级文件夹（⌘↑）"
+          }
+        }
+      }
+    },
     "Gray" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8329,12 +9259,72 @@
         }
       }
     },
+    "Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分组"
+          }
+        }
+      }
+    },
+    "Group Color" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分组颜色"
+          }
+        }
+      }
+    },
+    "Group Icon" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分组图标"
+          }
+        }
+      }
+    },
+    "Group name" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分组名称"
+          }
+        }
+      }
+    },
+    "Group options" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分组选项"
+          }
+        }
+      }
+    },
     "Help" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "帮助"
+          }
+        }
+      }
+    },
+    "Herding parallel agents" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在放牧一群并行的 Agent"
           }
         }
       }
@@ -8395,6 +9385,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有 Agent 会话运行时隐藏该栏。默认关闭。"
+          }
+        }
+      }
+    },
+    "Hide the worktrees with no open tab" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏没有打开标签页的 worktree"
+          }
+        }
+      }
+    },
+    "Hiding the force push button" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在把 force push 按钮藏起来"
           }
         }
       }
@@ -8469,56 +9479,6 @@
         }
       }
     },
-    "Host is off" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "主机已关闭"
-          }
-        }
-      }
-    },
-    "Host is off. Start Host to create a pairing code." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "主机已关闭。启动主机后即可创建配对码。"
-          }
-        }
-      }
-    },
-    "Host listening" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "主机正在监听"
-          }
-        }
-      }
-    },
-    "Host mirroring" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "主机正在镜像"
-          }
-        }
-      }
-    },
-    "Host off" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "主机已关闭"
-          }
-        }
-      }
-    },
     "Host pane closed. Choose another pane from Add to Prowl." : {
       "localizations" : {
         "zh-Hans" : {
@@ -8589,12 +9549,12 @@
         }
       }
     },
-    "Hosts paired with an earlier version appear after you click the Remote Mirror button." : {
+    "Host: %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用旧版本配对的主机会在你点击“远程镜像”按钮后显示。"
+            "value" : "主机：%@"
           }
         }
       }
@@ -8689,6 +9649,16 @@
         }
       }
     },
+    "Icon detection is not available for remote projects." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程项目不支持图标检测。"
+          }
+        }
+      }
+    },
     "Icon picker" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8705,6 +9675,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "启用系统通知时此项会被忽略，因为系统通知会按你的设置播放声音。"
+          }
+        }
+      }
+    },
+    "Images are not available for remote projects yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程项目暂不支持图片。"
           }
         }
       }
@@ -8729,12 +9709,12 @@
         }
       }
     },
-    "In Prowl Mirror on your phone, tap Scan QR Code." : {
+    "In Place commands do not run in remote projects yet." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在手机的 Prowl Mirror 中，轻点“扫描二维码”。"
+            "value" : "“就地”命令暂时无法在远程项目中运行。"
           }
         }
       }
@@ -9349,12 +10329,52 @@
         }
       }
     },
+    "Last notification at %@ failed (%@)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次通知（%1$@）发送失败（%2$@）"
+          }
+        }
+      }
+    },
+    "Last notification at %@ not delivered · open Prowl Mirror on the device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次通知（%@）未送达 · 请在该设备上打开 Prowl Mirror"
+          }
+        }
+      }
+    },
+    "Last notification sent at %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次通知已于 %@ 发送"
+          }
+        }
+      }
+    },
     "Last seen %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "上次在线：%@"
+          }
+        }
+      }
+    },
+    "Last seen %@ ago" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次在线：%@前"
           }
         }
       }
@@ -9449,12 +10469,32 @@
         }
       }
     },
-    "Let paired Prowl apps on your network mirror this Mac’s terminals." : {
+    "Let Prowl open its own SSH connection to show the agents that run on the host." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允许网络中已配对的 Prowl 镜像这台 Mac 的终端。"
+            "value" : "允许 Prowl 建立自己的 SSH 连接，以显示主机上运行的 Agent。"
+          }
+        }
+      }
+    },
+    "Let a paired iPhone or another Mac see and control the Prowl terminals of this Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许已配对的 iPhone 或另一台 Mac 查看并操作这台 Mac 上 Prowl 的终端。"
+          }
+        }
+      }
+    },
+    "Let paired devices connect to this Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许已配对的设备连接到这台 Mac"
           }
         }
       }
@@ -9479,6 +10519,16 @@
         }
       }
     },
+    "Line counts are not available for remote projects." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程项目不支持行数统计。"
+          }
+        }
+      }
+    },
     "Link" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9495,6 +10545,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 不支持链接。"
+          }
+        }
+      }
+    },
+    "Link target" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接目标"
           }
         }
       }
@@ -9545,6 +10605,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已链接的仓库保持不变；只会移除工作区文件夹内的符号链接。"
+          }
+        }
+      }
+    },
+    "List the folder again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新列出文件夹"
           }
         }
       }
@@ -9729,12 +10799,32 @@
         }
       }
     },
+    "Looking for the missing semicolon" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在寻找那个失踪的分号"
+          }
+        }
+      }
+    },
     "Lowercase slug used by `prowl workflow run` and as the bundle folder name" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "小写标识符，用于 `prowl workflow run`，也用作 Bundle 文件夹名称"
+          }
+        }
+      }
+    },
+    "Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac"
           }
         }
       }
@@ -9959,12 +11049,12 @@
         }
       }
     },
-    "Mirror a terminal pane from Prowl on another Mac." : {
+    "Mirroring" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "镜像另一台 Mac 上 Prowl 的终端窗格。"
+            "value" : "正在镜像"
           }
         }
       }
@@ -10069,6 +11159,16 @@
         }
       }
     },
+    "More than one session on %@ carries this pane's ID." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上有多个会话带有此窗格的 ID。"
+          }
+        }
+      }
+    },
     "Move %@ to Trash after confirmation" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10105,6 +11205,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "将有通知的 worktree 移到顶部"
+          }
+        }
+      }
+    },
+    "Move this repository out of its group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将此仓库移出所在分组"
+          }
+        }
+      }
+    },
+    "Move this repository to another group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将此仓库移到其他分组"
+          }
+        }
+      }
+    },
+    "Move this repository to the end of %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将此仓库移到 %@ 的末尾"
+          }
+        }
+      }
+    },
+    "Move to Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到分组"
           }
         }
       }
@@ -10239,6 +11379,16 @@
         }
       }
     },
+    "Negotiating with the type checker" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在和类型检查器讨价还价"
+          }
+        }
+      }
+    },
     "Never" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10259,6 +11409,16 @@
         }
       }
     },
+    "Never detect agents in SSH sessions. You can turn it on in Settings › Agents › Display." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不检测 SSH 会话中的 Agent。可在“设置 › Agent › 显示”中开启。"
+          }
+        }
+      }
+    },
     "New %@ in %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10275,6 +11435,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建分支"
+          }
+        }
+      }
+    },
+    "New Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建分组"
+          }
+        }
+      }
+    },
+    "New Group…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建分组…"
+          }
+        }
+      }
+    },
+    "New Host…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建主机…"
           }
         }
       }
@@ -10549,12 +11739,12 @@
         }
       }
     },
-    "No agent skill folder was found in your home directory. Run Claude Code, Codex, or another agent once so it creates its folder, or create one from a terminal with prowl skills install --target claude|codex|agents|devin|antigravity." : {
+    "No agent skill folder was found in your home directory. Run Claude Code, Codex, or another agent once so it creates its folder, or create one from a terminal with prowl skills install --target claude|codex|agents|devin|antigravity|trae." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未在主目录中找到 Agent 技能文件夹。请先运行一次 Claude Code、Codex 或其他 Agent 以创建其文件夹，或在终端中使用 prowl skills install --target claude|codex|agents|devin|antigravity 创建。"
+            "value" : "未在主目录中找到 Agent 技能文件夹。请先运行一次 Claude Code、Codex 或其他 Agent 以创建其文件夹，或在终端中使用 prowl skills install --target claude|codex|agents|devin|antigravity|trae 创建。"
           }
         }
       }
@@ -10575,6 +11765,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无颜色"
+          }
+        }
+      }
+    },
+    "No device is connected." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有已连接的设备。"
           }
         }
       }
@@ -10609,6 +11809,16 @@
         }
       }
     },
+    "No folders" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有文件夹"
+          }
+        }
+      }
+    },
     "No icon set. Click the icon preview to pick a symbol or import an image." : {
       "localizations" : {
         "zh-Hans" : {
@@ -10639,12 +11849,12 @@
         }
       }
     },
-    "No network address is available for pairing. Start Host on a Wi-Fi or VPN interface." : {
+    "No network address is available for pairing. Listen on a Wi-Fi or VPN interface." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有可用于配对的网络地址。请在 Wi-Fi 或 VPN 接口上启动主机。"
+            "value" : "没有可用于配对的网络地址。请在 Wi-Fi 或 VPN 接口上监听。"
           }
         }
       }
@@ -10659,12 +11869,12 @@
         }
       }
     },
-    "No paired Hosts yet." : {
+    "No paired devices." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚无已配对的主机。"
+            "value" : "没有已配对的设备。"
           }
         }
       }
@@ -10729,12 +11939,12 @@
         }
       }
     },
-    "No response from %@. Check the address and that Host is started." : {
+    "No response from %@. Check the address and that the other Mac is listening." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 没有响应。请检查地址，并确认主机已启动。"
+            "value" : "%@ 没有响应。请检查地址，并确认另一台 Mac 正在监听。"
           }
         }
       }
@@ -10755,6 +11965,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此范围内没有运行记录。请尝试“此 worktree”或“所有运行”。"
+          }
+        }
+      }
+    },
+    "No saved Macs." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有已保存的 Mac。"
           }
         }
       }
@@ -10899,6 +12119,16 @@
         }
       }
     },
+    "Not Now" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以后再说"
+          }
+        }
+      }
+    },
     "Not a symlink — Prowl never deletes it. Remove it manually to link here." : {
       "localizations" : {
         "zh-Hans" : {
@@ -10929,6 +12159,16 @@
         }
       }
     },
+    "Not answering" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无响应"
+          }
+        }
+      }
+    },
     "Not authenticated" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10945,6 +12185,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未绑定"
+          }
+        }
+      }
+    },
+    "Not connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未连接"
           }
         }
       }
@@ -11029,12 +12279,12 @@
         }
       }
     },
-    "Nothing is listening at %@. Check that Host is started and the port is correct." : {
+    "Nothing is listening at %@. Check that the other Mac is listening and the port is correct." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 上没有程序在监听。请确认主机已启动且端口正确。"
+            "value" : "%@ 上没有程序在监听。请确认另一台 Mac 正在监听且端口正确。"
           }
         }
       }
@@ -11059,12 +12309,62 @@
         }
       }
     },
+    "Notifications not turned on in Prowl Mirror" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未在 Prowl Mirror 中开启通知"
+          }
+        }
+      }
+    },
+    "Notifications off for this device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭此设备的通知"
+          }
+        }
+      }
+    },
+    "Notifications on" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知已开启"
+          }
+        }
+      }
+    },
     "Notifications. Hover or click to show all notifications." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "通知。悬停或点击可显示所有通知。"
+          }
+        }
+      }
+    },
+    "Notify paired devices when an agent needs you or finishes while you are away. End-to-end encrypted." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你离开时，若 Agent 需要你处理或已完成，会通知已配对的设备。端到端加密。"
+          }
+        }
+      }
+    },
+    "Notify paired iPhones and iPads when you are away from this Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你离开这台 Mac 时通知已配对的 iPhone 和 iPad"
           }
         }
       }
@@ -11149,12 +12449,22 @@
         }
       }
     },
-    "On the other device, open Remote Mirror → Client → Connect to a New Host. Copy the connection details and paste into any connection field on Mac, or scan the QR code on mobile." : {
+    "On the iPhone, open Prowl Mirror, tap Scan QR Code, and point the camera at this code." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在另一台设备上，打开远程镜像 → 客户端 → 连接新主机。拷贝连接信息并粘贴到 Mac 上的任意连接字段中，或在移动设备上扫描二维码。"
+            "value" : "在 iPhone 上打开 Prowl Mirror，轻点“扫描二维码”，然后将摄像头对准此二维码。"
+          }
+        }
+      }
+    },
+    "On the other Mac, open Settings → Remote Mirror → Connect to Another Mac → Connect to a Mac…, then paste the connection details into any field." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在另一台 Mac 上打开“设置”→“远程镜像”→“连接到另一台 Mac”→“连接到 Mac…”，然后将连接信息粘贴到任意字段中。"
           }
         }
       }
@@ -11169,12 +12479,32 @@
         }
       }
     },
+    "Only navigation and control keys can be sent from a mirror." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "镜像端只能发送导航键和控制键。"
+          }
+        }
+      }
+    },
     "Only show when agents are running" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅在 Agent 运行时显示"
+          }
+        }
+      }
+    },
+    "Only the first %lld keys were pressed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只按下了前 %lld 个按键。"
           }
         }
       }
@@ -11205,6 +12535,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用 YAML 文件的默认应用打开 %@"
+          }
+        }
+      }
+    },
+    "Open %@'s pull request on the code host" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在代码托管平台上打开 %@ 的拉取请求"
           }
         }
       }
@@ -11265,6 +12605,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开方式"
+          }
+        }
+      }
+    },
+    "Open Link" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开链接"
+          }
+        }
+      }
+    },
+    "Open Link from Terminal Output?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要打开终端输出中的链接吗？"
           }
         }
       }
@@ -11370,6 +12730,26 @@
         }
       }
     },
+    "Open Settings to manage paired devices, the listener, and connections to another Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开设置，管理已配对的设备、监听以及到另一台 Mac 的连接"
+          }
+        }
+      }
+    },
+    "Open Settings › Agents › Display, where you can turn off agent detection in SSH sessions." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开“设置 › Agent › 显示”，可在其中关闭 SSH 会话中的 Agent 检测。"
+          }
+        }
+      }
+    },
     "Open Settings → Agents → Display" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11426,6 +12806,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开 worktree"
+          }
+        }
+      }
+    },
+    "Open a folder on another machine over SSH." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 SSH 打开另一台机器上的文件夹。"
           }
         }
       }
@@ -11671,6 +13061,16 @@
         }
       }
     },
+    "Open tab %@ (connected to %@)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开标签页 %@（已连接到 %@）"
+          }
+        }
+      }
+    },
     "Open terminal in folder" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11751,6 +13151,16 @@
         }
       }
     },
+    "Open this repository's page on the code host" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在代码托管平台上打开此仓库的页面"
+          }
+        }
+      }
+    },
     "Open this worktree's pull request on the code host" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11801,12 +13211,32 @@
         }
       }
     },
+    "Opening in an app is not available for remote projects." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程项目无法在 App 中打开。"
+          }
+        }
+      }
+    },
     "Opening mirror…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在打开镜像…"
+          }
+        }
+      }
+    },
+    "Opening this local target could run code." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开此本地目标可能会运行代码。"
           }
         }
       }
@@ -11992,6 +13422,16 @@
         }
       }
     },
+    "Organizes the sidebar: keeps related projects and workspaces together." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理边栏：将相关的项目和工作区放在一起。"
+          }
+        }
+      }
+    },
     "Organizing: cards keep the grid as they are added or closed" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12018,6 +13458,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "原始大小 — 点按以使整个终端适应此窗口；主机尺寸保持不变"
+          }
+        }
+      }
+    },
+    "Other" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
           }
         }
       }
@@ -12152,6 +13602,26 @@
         }
       }
     },
+    "Paired Devices" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已配对的设备"
+          }
+        }
+      }
+    },
+    "Paired devices cannot connect to this Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已配对的设备目前无法连接到这台 Mac。"
+          }
+        }
+      }
+    },
     "Paired with %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12262,12 +13732,22 @@
         }
       }
     },
-    "Paste connection details from Host into any field below, or enter the address and pairing code manually." : {
+    "Paste Text That Can Run Commands?" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将主机上的连接信息粘贴到下方任意字段中，或手动输入地址和配对码。"
+            "value" : "要粘贴可能运行命令的文本吗？"
+          }
+        }
+      }
+    },
+    "Paste the connection details from the other Mac into any field below, or enter the address and pairing code." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将另一台 Mac 上的连接信息粘贴到下方任意字段中，或输入地址和配对码。"
           }
         }
       }
@@ -12298,6 +13778,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仓库根目录的路径。"
+          }
+        }
+      }
+    },
+    "Path: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路径：%@"
           }
         }
       }
@@ -12362,12 +13852,32 @@
         }
       }
     },
+    "Pick a preset or enter any SF Symbol name. The default folder opens with the group." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择预设，或输入任意 SF Symbol 名称。默认的文件夹图标会随分组展开而打开。"
+          }
+        }
+      }
+    },
     "Pick a preset or enter any SF Symbol name. The icon marks this workflow in menus and the palette." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择一个预设，或输入任意 SF Symbol 名称。此图标用于在菜单和命令面板中标识该工作流。"
+          }
+        }
+      }
+    },
+    "Pick an SF Symbol for this group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为此分组选择 SF Symbol"
           }
         }
       }
@@ -12543,12 +14053,12 @@
         }
       }
     },
-    "Press %@ or click Add to add one." : {
+    "Press %@ or click Add to add one. You can also drop folders here." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 %@ 或点击“添加”以添加一个。"
+            "value" : "按 %@ 或点击“添加”以添加一个。也可以将文件夹拖放到这里。"
           }
         }
       }
@@ -12603,16 +14113,6 @@
         }
       }
     },
-    "Previously paired Hosts could not be read. Use Connect to a New Host to continue." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法读取先前配对的主机。请使用“连接到新主机”继续。"
-          }
-        }
-      }
-    },
     "Profile" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12649,6 +14149,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "配置"
+          }
+        }
+      }
+    },
+    "Project" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目"
+          }
+        }
+      }
+    },
+    "Project puts agents under their project's title, in sidebar order. Status puts blocked agents first. Agent Island and the next and previous agent shortcuts use the same order." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“项目”会把 Agent 归到各自的项目标题下，按侧边栏顺序排列。“状态”会把受阻的 Agent 排在最前。Agent 灵动岛以及上一个/下一个 Agent 的快捷键也使用同样的顺序。"
           }
         }
       }
@@ -12693,12 +14213,82 @@
         }
       }
     },
+    "Prowl Blocked This Link" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 已阻止此链接"
+          }
+        }
+      }
+    },
     "Prowl Classic" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prowl 经典音效"
+          }
+        }
+      }
+    },
+    "Prowl can show the agents that run on %@, with their state. To find them, Prowl opens its own SSH connection to the host, next to your session, and runs a read-only check every few seconds. It installs nothing on the host, and your session does not change." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 可以显示 %@ 上运行的 Agent 及其状态。为此，Prowl 会在你的会话之外另建一条到该主机的 SSH 连接，并每隔几秒运行一次只读检查。它不会在主机上安装任何东西，你的会话也不会受影响。"
+          }
+        }
+      }
+    },
+    "Prowl cannot open %@ on the host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 无法在主机上打开 %@。"
+          }
+        }
+      }
+    },
+    "Prowl cannot open the folder on the remote host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 无法打开远程主机上的文件夹。"
+          }
+        }
+      }
+    },
+    "Prowl cannot open this folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 无法打开此文件夹"
+          }
+        }
+      }
+    },
+    "Prowl cannot reach the tmux server that this pane shows on %@, so it does not detect the agents in it. Prowl looks for tmux servers only in the default socket directory: a server started with tmux -S is not found." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 无法连接到此窗格所显示的、位于 %@ 上的 tmux 服务器，因此不会检测其中的 Agent。Prowl 只在默认套接字目录中查找 tmux 服务器：用 tmux -S 启动的服务器无法被找到。"
+          }
+        }
+      }
+    },
+    "Prowl cannot read %@: %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 无法读取 %@：%@。"
           }
         }
       }
@@ -12719,6 +14309,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prowl 无法绑定该套接字。请移除此路径上残留的文件，然后重新启动。"
+          }
+        }
+      }
+    },
+    "Prowl could not connect: %@ It shows the last state and tries again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 无法连接：%@ 它会显示上次的状态并重试。"
           }
         }
       }
@@ -12863,6 +14463,16 @@
         }
       }
     },
+    "Prowl could not prepare the terminal for the remote project." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 无法为远程项目准备终端。"
+          }
+        }
+      }
+    },
     "Prowl could not read the selected folders." : {
       "localizations" : {
         "zh-Hans" : {
@@ -12873,12 +14483,32 @@
         }
       }
     },
+    "Prowl could not rebind the host" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 无法重新绑定主机"
+          }
+        }
+      }
+    },
     "Prowl could not restrict the socket to your user. Check the folder's permissions." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prowl 无法将该套接字限制为仅你的用户可用。请检查文件夹的权限。"
+          }
+        }
+      }
+    },
+    "Prowl could not save the host. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 无法保存主机，请重试。"
           }
         }
       }
@@ -12903,12 +14533,42 @@
         }
       }
     },
+    "Prowl does not read hosts for this ssh command: %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 不会为此 ssh 命令读取主机：%@。"
+          }
+        }
+      }
+    },
     "Prowl is configured to use %@ on %@, but gh could not switch to that account. Run `gh auth switch --hostname %@ --user %@` and try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prowl 已配置为在 %2$@ 上使用 %1$@，但 gh 无法切换到该账户。请运行 `gh auth switch --hostname %3$@ --user %4$@` 后重试。"
+          }
+        }
+      }
+    },
+    "Prowl is connecting to %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 正在连接 %@。"
+          }
+        }
+      }
+    },
+    "Prowl is connecting to the host. Until it answers, the folders show their last state." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 正在连接主机。在主机响应之前，文件夹显示的是上次的状态。"
           }
         }
       }
@@ -12929,6 +14589,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prowl 未在监听 prowl 命令。"
+          }
+        }
+      }
+    },
+    "Prowl keeps a background SSH connection to %@ while its folders are in the sidebar. Over it, Prowl reads the folders' worktrees and changes: every %lld seconds for the selected folder, and every %lld seconds for the others. While the host does not answer, it tries less often, at most every %lld minutes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只要 %@ 的文件夹还在边栏中，Prowl 就会与它保持一条后台 SSH 连接。Prowl 通过它读取这些文件夹的 worktree 和更改：选中的文件夹每 %lld 秒一次，其他文件夹每 %lld 秒一次。主机无响应时，Prowl 会降低重试频率，最多每 %lld 分钟一次。"
+          }
+        }
+      }
+    },
+    "Prowl keeps a background SSH connection to this host while its projects are in the sidebar." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只要此主机的项目还在边栏中，Prowl 就会与它保持一条后台 SSH 连接。"
+          }
+        }
+      }
+    },
+    "Prowl keeps its own SSH connection to %@, next to your session in this pane. Over it, Prowl runs a read-only check every few seconds to find the agents in this pane and their state. It installs nothing on the host, and your session does not change." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 在此窗格中你的会话之外，另外保持一条到 %@ 的 SSH 连接。Prowl 通过它每隔几秒运行一次只读检查，查找此窗格中的 Agent 及其状态。它不会在主机上安装任何东西，你的会话也不会受影响。"
           }
         }
       }
@@ -12993,12 +14683,32 @@
         }
       }
     },
+    "Prowl reads this agent from %@ over a separate SSH connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 通过一条独立的 SSH 连接从 %@ 读取此 Agent。"
+          }
+        }
+      }
+    },
     "Prowl revalidates automatically when the workflow file changes." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "工作流文件发生更改时，Prowl 会自动重新校验。"
+          }
+        }
+      }
+    },
+    "Prowl signs in to the host without a prompt: use a key or an SSH agent. Hosts that ask for a password or a code do not work yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 登录主机时不会弹出提示，请使用密钥或 SSH agent。暂不支持需要输入密码或验证码的主机。"
           }
         }
       }
@@ -13029,6 +14739,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prowl 将退出并重新启动，以完成更新安装。"
+          }
+        }
+      }
+    },
+    "Prowl's background SSH connection to the host of this remote project. Click to see what it does." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 与此远程项目所在主机的后台 SSH 连接。点按以查看它的作用。"
+          }
+        }
+      }
+    },
+    "Prowl's own SSH connection for agent detection. Hover to see what it does." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 用于检测 Agent 的独立 SSH 连接。悬停可查看它的作用。"
           }
         }
       }
@@ -13119,6 +14849,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "紫色"
+          }
+        }
+      }
+    },
+    "Put this repository into a new group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将此仓库放入新分组"
+          }
+        }
+      }
+    },
+    "Putting your tabs back in order" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在给标签页重新排队"
           }
         }
       }
@@ -13234,12 +14984,12 @@
         }
       }
     },
-    "Read previously paired Hosts from secure storage again" : {
+    "Read previously saved Macs from secure storage again" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新从安全存储中读取先前配对的主机"
+            "value" : "重新从安全存储中读取先前保存的 Mac"
           }
         }
       }
@@ -13260,6 +15010,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "改回读取独立 Ghostty 应用的配置文件。"
+          }
+        }
+      }
+    },
+    "Read the paired devices from secure storage again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新从安全存储中读取已配对的设备"
           }
         }
       }
@@ -13354,12 +15114,62 @@
         }
       }
     },
+    "Reattaching detached HEADs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在帮游离的 HEAD 找组织"
+          }
+        }
+      }
+    },
     "Rebase" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "变基"
+          }
+        }
+      }
+    },
+    "Rebasing onto good vibes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在把心情 rebase 到正能量上"
+          }
+        }
+      }
+    },
+    "Rebind %@?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新绑定 %@？"
+          }
+        }
+      }
+    },
+    "Rebind Host" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新绑定主机"
+          }
+        }
+      }
+    },
+    "Rebind Host…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新绑定主机…"
           }
         }
       }
@@ -13604,6 +15414,26 @@
         }
       }
     },
+    "Remember this choice for this session" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在本次会话中记住此选择"
+          }
+        }
+      }
+    },
+    "Reminding agents that tests exist" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在提醒 Agent：测试是要跑的"
+          }
+        }
+      }
+    },
     "Remote" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13630,6 +15460,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "远程镜像"
+          }
+        }
+      }
+    },
+    "Remote Mirror Settings…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程镜像设置…"
           }
         }
       }
@@ -13704,12 +15544,92 @@
         }
       }
     },
+    "Remote connections are turned off (PROWL_REMOTE_AGENT_DETECTION=0)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程连接已关闭（PROWL_REMOTE_AGENT_DETECTION=0）。"
+          }
+        }
+      }
+    },
+    "Remote host" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机"
+          }
+        }
+      }
+    },
     "Remote mirror message exceeds the size limit." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "远程镜像消息超出了大小限制。"
+          }
+        }
+      }
+    },
+    "Remote project on %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位于 %@ 的远程项目"
+          }
+        }
+      }
+    },
+    "Remote project on an unknown host" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位于未知主机的远程项目"
+          }
+        }
+      }
+    },
+    "Remote project over SSH" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 SSH 访问的远程项目"
+          }
+        }
+      }
+    },
+    "Remote projects are not available yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程项目暂不可用。"
+          }
+        }
+      }
+    },
+    "Remote projects cannot use another user's home (%@). Use an absolute path." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程项目不能使用其他用户的主目录（%@），请使用绝对路径。"
+          }
+        }
+      }
+    },
+    "Remote projects do not support this yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程项目暂不支持此操作。"
           }
         }
       }
@@ -13784,6 +15704,16 @@
         }
       }
     },
+    "Remove from Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从分组中移除"
+          }
+        }
+      }
+    },
     "Remove from Workspace on save" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13810,6 +15740,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保存时从工作区移除"
+          }
+        }
+      }
+    },
+    "Remove project" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除项目"
+          }
+        }
+      }
+    },
+    "Remove project?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除项目？"
           }
         }
       }
@@ -13870,6 +15820,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除 %2$@ 处的 %1$@ 技能链接；内置技能仍保留在应用中"
+          }
+        }
+      }
+    },
+    "Remove the group and keep its repositories in its place" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除此分组，并将其中的仓库保留在原位置"
           }
         }
       }
@@ -14064,12 +16024,32 @@
         }
       }
     },
-    "Rename Host" : {
+    "Rename Group" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重命名主机"
+            "value" : "重命名分组"
+          }
+        }
+      }
+    },
+    "Rename Group…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名分组…"
+          }
+        }
+      }
+    },
+    "Rename Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名 Mac"
           }
         }
       }
@@ -14104,12 +16084,22 @@
         }
       }
     },
-    "Rename this Host or forget its saved access" : {
+    "Rename the saved Mac or forget its access" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重命名此主机，或忘记其已保存的访问权限"
+            "value" : "重命名这台已保存的 Mac，或忘记其访问权限"
+          }
+        }
+      }
+    },
+    "Rename this group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名此分组"
           }
         }
       }
@@ -14120,6 +16110,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重命名…"
+          }
+        }
+      }
+    },
+    "Reopen the saved terminal tabs and splits when Prowl starts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 启动时重新打开已保存的终端标签页和分屏"
+          }
+        }
+      }
+    },
+    "Reopening the splits you left behind" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在把你走前的分屏原样摆回去"
+          }
+        }
+      }
+    },
+    "Reopens your tabs and splits in their folders. Commands that were running do not start again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在原来的文件夹中重新打开标签页和分屏。之前正在运行的命令不会重新启动。"
           }
         }
       }
@@ -14234,6 +16254,16 @@
         }
       }
     },
+    "Repositories with a custom color still use that color." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设有自定义颜色的仓库仍使用该颜色。"
+          }
+        }
+      }
+    },
     "Repositories you add will appear here" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14300,6 +16330,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仓库和全局的终端操作。已启用的命令先按仓库顺序、再按全局顺序显示。可在“设置 → 命令”中编辑全局命令。"
+          }
+        }
+      }
+    },
+    "Repository colors are ignored for Shelf spines." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "书架书脊会忽略仓库颜色。"
           }
         }
       }
@@ -14554,6 +16594,16 @@
         }
       }
     },
+    "Resolving merge conflicts diplomatically" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在和平调解合并冲突"
+          }
+        }
+      }
+    },
     "Restore card size" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14574,12 +16624,12 @@
         }
       }
     },
-    "Restore terminal layout on launch (experimental)" : {
+    "Restore terminal layout on launch" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "启动时恢复终端布局（实验性）"
+            "value" : "启动时恢复终端布局"
           }
         }
       }
@@ -14764,6 +16814,26 @@
         }
       }
     },
+    "Reveal this folder in Finder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在访达中显示此文件夹"
+          }
+        }
+      }
+    },
+    "Reveal this worktree in Finder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在访达中显示此 worktree"
+          }
+        }
+      }
+    },
     "Review %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14930,6 +17000,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第 %lld 轮"
+          }
+        }
+      }
+    },
+    "Rounding up stray processes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在把走丢的进程领回家"
           }
         }
       }
@@ -15304,6 +17384,56 @@
         }
       }
     },
+    "SSH Sessions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 会话"
+          }
+        }
+      }
+    },
+    "SSH configuration changed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 配置已更改"
+          }
+        }
+      }
+    },
+    "SSH could not start: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 无法启动：%@"
+          }
+        }
+      }
+    },
+    "SSH failed: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 失败：%@"
+          }
+        }
+      }
+    },
+    "SSH rejected the options of this remote host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 拒绝了此远程主机的选项。"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15540,6 +17670,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索操作或分支…"
+          }
+        }
+      }
+    },
+    "See and control the Prowl terminals of another Mac from this Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这台 Mac 上查看并操作另一台 Mac 上 Prowl 的终端。"
+          }
+        }
+      }
+    },
+    "See and control the Prowl terminals of this Mac from Prowl Mirror on an iPhone, or from Prowl on another Mac, on the same network. This feature is in alpha and can change between releases." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 iPhone 上的 Prowl Mirror 或另一台 Mac 上的 Prowl，在同一网络中查看并操作这台 Mac 上 Prowl 的终端。此功能处于 Alpha 阶段，不同版本之间可能有变化。"
           }
         }
       }
@@ -16196,6 +18346,26 @@
         }
       }
     },
+    "Send notifications to paired devices" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向已配对的设备发送通知"
+          }
+        }
+      }
+    },
+    "Send one command line from a mirror." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "镜像端一次只能发送一行命令。"
+          }
+        }
+      }
+    },
     "Send the next request to GitHub now instead of at the retry time" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16466,6 +18636,16 @@
         }
       }
     },
+    "Show %lld More" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再显示 %lld 个"
+          }
+        }
+      }
+    },
     "Show Active Agents" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16526,6 +18706,26 @@
         }
       }
     },
+    "Show Hidden Folders" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示隐藏文件夹"
+          }
+        }
+      }
+    },
+    "Show Less" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起"
+          }
+        }
+      }
+    },
     "Show Outgoing Changes" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16542,6 +18742,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示工作流文件夹"
+          }
+        }
+      }
+    },
+    "Show a folder that opens with the group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示随分组展开而打开的文件夹"
           }
         }
       }
@@ -16576,6 +18786,16 @@
         }
       }
     },
+    "Show agent names in agent rows" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Agent 行中显示 Agent 名称"
+          }
+        }
+      }
+    },
     "Show agent status in Shelf tabs" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16592,6 +18812,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 worktree 旁显示铃铛图标"
+          }
+        }
+      }
+    },
+    "Show change counts in the sidebar" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在侧边栏显示更改行数"
           }
         }
       }
@@ -16622,6 +18852,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "相对于此 worktree 的基准显示已提交的更改"
+          }
+        }
+      }
+    },
+    "Show folders whose names start with a dot" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示名称以点开头的文件夹"
           }
         }
       }
@@ -16736,12 +18976,32 @@
         }
       }
     },
+    "Show the Remote Mirror button in the toolbar and let paired devices connect to this Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在工具栏中显示远程镜像按钮，并允许已配对的设备连接到这台 Mac"
+          }
+        }
+      }
+    },
     "Show the Run button in the worktree toolbar." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 worktree 工具栏中显示“运行”按钮。"
+          }
+        }
+      }
+    },
+    "Show the added and removed line counts on sidebar rows. Show Diff still works when they are hidden." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在侧边栏各行显示新增和删除的行数。隐藏后仍可使用“显示 Diff”。"
           }
         }
       }
@@ -16756,12 +19016,52 @@
         }
       }
     },
+    "Show the new target of this host's SSH configuration and use it" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示此主机 SSH 配置的新目标并使用它"
+          }
+        }
+      }
+    },
     "Show the unread worktree count on the Prowl dock icon." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 Prowl 程序坞图标上显示未读 worktree 数量。"
+          }
+        }
+      }
+    },
+    "Show the worktrees with no open tab" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示没有打开标签页的 worktree"
+          }
+        }
+      }
+    },
+    "Show this group with %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用%@显示此分组"
+          }
+        }
+      }
+    },
+    "Show this group without a color" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不为此分组显示颜色"
           }
         }
       }
@@ -16802,6 +19102,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示 %@ 中的未提交更改"
+          }
+        }
+      }
+    },
+    "Show/Hide Agent Island" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示/隐藏 Agent 灵动岛"
           }
         }
       }
@@ -17056,6 +19367,46 @@
         }
       }
     },
+    "Someone is typing in this pane on the Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有人正在 Mac 上的此窗格中输入。"
+          }
+        }
+      }
+    },
+    "Someone is typing with an input method on the Mac. Finish there first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有人正在 Mac 上使用输入法输入。请先在那边完成输入。"
+          }
+        }
+      }
+    },
+    "Someone pressed a key in this pane on the Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有人在 Mac 上的此窗格中按了键。"
+          }
+        }
+      }
+    },
+    "Sort agents by" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent 排序方式"
+          }
+        }
+      }
+    },
     "Source" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17236,12 +19587,32 @@
         }
       }
     },
-    "Start Host" : {
+    "Start Listening" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "启动主机"
+            "value" : "开始监听"
+          }
+        }
+      }
+    },
+    "Start Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始时间"
+          }
+        }
+      }
+    },
+    "Start listening when Prowl opens" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 打开时开始监听"
           }
         }
       }
@@ -17252,6 +19623,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开始监听，然后创建配对码"
+          }
+        }
+      }
+    },
+    "Start the listener at launch, so paired devices can connect without a click here" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动时即开始监听，已配对的设备无需在此点击即可连接"
           }
         }
       }
@@ -17366,12 +19747,32 @@
         }
       }
     },
+    "Stashing your worries" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在把烦恼 stash 起来"
+          }
+        }
+      }
+    },
     "Status" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "状态"
+          }
+        }
+      }
+    },
+    "Status unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状态不可用"
           }
         }
       }
@@ -17436,12 +19837,12 @@
         }
       }
     },
-    "Stop Host" : {
+    "Stop Listening" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "停止主机"
+            "value" : "停止监听"
           }
         }
       }
@@ -17466,6 +19867,16 @@
         }
       }
     },
+    "Stop notifications to this device until you turn them on here" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止向此设备发送通知，直到你在这里重新开启"
+          }
+        }
+      }
+    },
     "Stop run script" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17482,6 +19893,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止 Prowl 为此 worktree 跟踪的运行脚本"
+          }
+        }
+      }
+    },
+    "Store the host's new target, then add the project" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存主机的新目标，然后添加项目"
           }
         }
       }
@@ -17606,6 +20027,16 @@
         }
       }
     },
+    "Suggestions are not available for remote projects yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程项目暂不支持建议。"
+          }
+        }
+      }
+    },
     "Superseded" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17706,6 +20137,16 @@
         }
       }
     },
+    "System-wide shortcut: shows or hides Agent Island while another app is active. Once the island has been shown since Prowl launched, this takes precedence over the same shortcut in other apps." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全局快捷键：在其他应用处于活跃状态时显示或隐藏 Agent 灵动岛。自 Prowl 启动后灵动岛显示过一次起，它优先于其他应用中的相同快捷键。"
+          }
+        }
+      }
+    },
     "TLS handshake failed (%@)." : {
       "localizations" : {
         "zh-Hans" : {
@@ -17752,6 +20193,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "任务链接"
+          }
+        }
+      }
+    },
+    "Teaching agents to say \"I don't know\"" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在教 Agent 说“我不知道”"
           }
         }
       }
@@ -17876,6 +20327,26 @@
         }
       }
     },
+    "Terminals cannot open in remote projects yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端暂时无法在远程项目中打开。"
+          }
+        }
+      }
+    },
+    "That answer is not offered on the Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 上没有提供该答案。"
+          }
+        }
+      }
+    },
     "The Agent Profile Prowl starts for this role." : {
       "localizations" : {
         "zh-Hans" : {
@@ -17906,12 +20377,162 @@
         }
       }
     },
+    "The Mac could not read the state of this terminal." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 无法读取此终端的状态。"
+          }
+        }
+      }
+    },
+    "The Mac could not read what runs in this pane." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 无法读取此窗格中正在运行的内容。"
+          }
+        }
+      }
+    },
+    "The Mac did not accept the key." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 没有接受该按键。"
+          }
+        }
+      }
+    },
+    "The Mac did not accept the text." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 没有接受该文本。"
+          }
+        }
+      }
+    },
+    "The Mac did not move the selection as expected. Check the prompt there." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 上的选项没有按预期移动。请在那边检查提示框。"
+          }
+        }
+      }
+    },
+    "The SSH configuration changed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 配置已更改"
+          }
+        }
+      }
+    },
+    "The SSH configuration of %@ now reaches %@. Its folders were added for %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的 SSH 配置现在指向 %@。它的文件夹是为 %@ 添加的。"
+          }
+        }
+      }
+    },
+    "The SSH configuration of %@ now reaches %@. Its folders were added for %@. Prowl does not connect to %@ until you use the new target." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的 SSH 配置现在指向 %@。它的文件夹是为 %@ 添加的。在你使用新目标之前，Prowl 不会连接 %@。"
+          }
+        }
+      }
+    },
+    "The SSH configuration of %@ now reaches another user, host or port. Prowl does not connect to it until you rebind it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的 SSH 配置现在指向另一个用户、主机或端口。在你重新绑定之前，Prowl 不会连接它。"
+          }
+        }
+      }
+    },
+    "The SSH configuration of %@ reaches its target again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的 SSH 配置已重新指向原目标。"
+          }
+        }
+      }
+    },
+    "The SSH configuration of this host changed. Click to use its new target." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此主机的 SSH 配置已更改。点按以使用新目标。"
+          }
+        }
+      }
+    },
+    "The SSH configuration of this remote host now reaches another user, host or port." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此远程主机的 SSH 配置现在指向另一个用户、主机或端口。"
+          }
+        }
+      }
+    },
+    "The SSH options of this remote host cannot be typed into a terminal." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此远程主机的 SSH 选项无法输入到终端中。"
+          }
+        }
+      }
+    },
+    "The agent in this pane is no longer running." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此窗格中的 Agent 已不再运行。"
+          }
+        }
+      }
+    },
     "The agent will use the runtime's least-restricted mode. It may execute commands and modify files without prompting; managed or user-defined runtime policies can still apply." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agent 将使用运行时限制最少的模式。它可能会在不提示的情况下执行命令和修改文件；受管理或用户定义的运行时策略仍可能适用。"
+          }
+        }
+      }
+    },
+    "The answer needed too many steps. Answer on the Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作答所需的步骤过多。请在 Mac 上作答。"
           }
         }
       }
@@ -17943,6 +20564,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "配对码已过期。刷新即可创建新的配对码。"
+          }
+        }
+      }
+    },
+    "The command is on the prompt line on the Mac but did not run." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令已在 Mac 的命令行提示符上，但没有运行。"
           }
         }
       }
@@ -17997,12 +20628,12 @@
         }
       }
     },
-    "The eight-character code shown on Host under Add a Device.\nIt expires after 60 seconds." : {
+    "The eight-character code that the other Mac shows under Add a Device.\nIt expires after 60 seconds." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "主机上“添加设备”中显示的八位配对码。\n60 秒后过期。"
+            "value" : "另一台 Mac 的“添加设备”中显示的八位配对码。\n60 秒后过期。"
           }
         }
       }
@@ -18027,12 +20658,82 @@
         }
       }
     },
+    "The folder no longer exists on the remote host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该文件夹在远程主机上已不存在。"
+          }
+        }
+      }
+    },
+    "The folder on the remote host is not a Git repository." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机上的文件夹不是 Git 仓库。"
+          }
+        }
+      }
+    },
+    "The folder on the remote host is not the root of its repository." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机上的文件夹不是其仓库的根目录。"
+          }
+        }
+      }
+    },
     "The highlighted layout button stays on as cards are added or closed. Drag or resize a card to place cards freely." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加或关闭卡片时，高亮的布局按钮保持开启。拖动卡片或调整其大小即可自由摆放卡片。"
+          }
+        }
+      }
+    },
+    "The host can log this connection. Prowl does not connect until you choose." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机可能会记录这条连接。在你做出选择之前，Prowl 不会连接。"
+          }
+        }
+      }
+    },
+    "The host did not answer" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机无响应"
+          }
+        }
+      }
+    },
+    "The host did not answer. Prowl shows the last state and tries again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机无响应。Prowl 会显示上次的状态并重试。"
+          }
+        }
+      }
+    },
+    "The host of this remote project is missing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到此远程项目的主机。"
           }
         }
       }
@@ -18067,6 +20768,26 @@
         }
       }
     },
+    "The local target does not exist or is not a regular file or folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地目标不存在，或不是普通文件或文件夹。"
+          }
+        }
+      }
+    },
+    "The mirror no longer owns this pane." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该镜像已不再拥有此窗格。"
+          }
+        }
+      }
+    },
     "The name is shown instead of %@ on this Mac only." : {
       "localizations" : {
         "zh-Hans" : {
@@ -18077,12 +20798,12 @@
         }
       }
     },
-    "The network port other Prowl apps connect to" : {
+    "The network port that paired devices connect to" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "其他 Prowl 连接时使用的网络端口"
+            "value" : "已配对的设备连接时使用的网络端口"
           }
         }
       }
@@ -18093,6 +20814,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新标签页会在主机的后台打开，并镜像到这里。"
+          }
+        }
+      }
+    },
+    "The pane is no longer open on the Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该窗格在 Mac 上已关闭。"
           }
         }
       }
@@ -18117,6 +20848,16 @@
         }
       }
     },
+    "The path cannot be used for a remote project." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此路径不能用于远程项目。"
+          }
+        }
+      }
+    },
     "The previously used profile no longer qualifies." : {
       "localizations" : {
         "zh-Hans" : {
@@ -18133,6 +20874,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "该配置已不存在。"
+          }
+        }
+      }
+    },
+    "The prompt changed on the Mac. Check it again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 上的提示框已发生变化。请重新查看。"
+          }
+        }
+      }
+    },
+    "The prompt is no longer open on the Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该提示框在 Mac 上已关闭。"
+          }
+        }
+      }
+    },
+    "The prompt line was cleared and nothing ran. ⌃Y on the Mac brings the old text back." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令行提示符已清空，没有运行任何命令。在 Mac 上按 ⌃Y 可恢复原来的文本。"
           }
         }
       }
@@ -18177,6 +20948,106 @@
         }
       }
     },
+    "The remote connection was closed or the command was cancelled." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程连接已关闭，或命令已取消。"
+          }
+        }
+      }
+    },
+    "The remote host could not be reached." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法访问远程主机。"
+          }
+        }
+      }
+    },
+    "The remote host did not answer in time." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机未及时响应。"
+          }
+        }
+      }
+    },
+    "The remote host did not confirm the terminal launch." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机没有确认终端已启动。"
+          }
+        }
+      }
+    },
+    "The remote host key is unknown or has changed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机密钥未知或已更改。"
+          }
+        }
+      }
+    },
+    "The remote host name could not be resolved." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法解析远程主机名。"
+          }
+        }
+      }
+    },
+    "The remote host refused the SSH login. Prowl signs in only with a key or an SSH agent, without a password prompt." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机拒绝了 SSH 登录。Prowl 只能通过密钥或 SSH agent 登录，不会弹出密码提示。"
+          }
+        }
+      }
+    },
+    "The remote host sent an incomplete reply." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机返回的应答不完整。"
+          }
+        }
+      }
+    },
+    "The remote host sent more output than Prowl reads." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机返回的输出超出了 Prowl 的读取上限。"
+          }
+        }
+      }
+    },
+    "The remote host sent output that Prowl cannot read." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机返回了 Prowl 无法读取的输出。"
+          }
+        }
+      }
+    },
     "The run continues; %@ proceeds without this delivery." : {
       "localizations" : {
         "zh-Hans" : {
@@ -18197,12 +21068,52 @@
         }
       }
     },
+    "The saved Macs could not be read. Use Connect to a Mac to continue." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取已保存的 Mac。请使用“连接到 Mac”继续。"
+          }
+        }
+      }
+    },
+    "The script is too large to run in a remote project." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "脚本太大，无法在远程项目中运行。"
+          }
+        }
+      }
+    },
     "The selected worktree is no longer available." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "所选 worktree 已不可用。"
+          }
+        }
+      }
+    },
+    "The selection may have moved; nothing was chosen." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选项可能已移动；未选择任何项。"
+          }
+        }
+      }
+    },
+    "The shell is not waiting for a new command: a command is still pending or running, or the shell has no Ghostty shell integration. Check the pane on the Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell 没有在等待新命令：有命令仍待执行或正在运行，或者该 shell 没有 Ghostty shell 集成。请在 Mac 上检查该窗格。"
           }
         }
       }
@@ -18257,12 +21168,62 @@
         }
       }
     },
+    "The status comes only from the agent's own terminal reports, so it can be out of date." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状态仅来自 Agent 自己的终端报告，因此可能已过时。"
+          }
+        }
+      }
+    },
+    "The target contains invisible or line-breaking characters." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标包含不可见字符或换行字符。"
+          }
+        }
+      }
+    },
+    "The target is not an absolute URL with a scheme." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标不是带协议的绝对 URL。"
+          }
+        }
+      }
+    },
+    "The terminal on %@ did not start: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上的终端未能启动：%@"
+          }
+        }
+      }
+    },
     "The value contains an unsupported character — this row is ignored at launch." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "值中含有不支持的字符——启动时会忽略此行。"
+          }
+        }
+      }
+    },
+    "The web target does not contain a valid host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网页目标不包含有效的主机。"
           }
         }
       }
@@ -18317,12 +21278,52 @@
         }
       }
     },
+    "There is no folder at %@ on the host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机上的 %@ 处没有文件夹。"
+          }
+        }
+      }
+    },
     "These connection details expired. Refresh Code on Host, then copy and paste again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接信息已过期。请在主机上刷新配对码，然后重新拷贝并粘贴。"
+          }
+        }
+      }
+    },
+    "This Host cannot answer prompts." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此主机无法回答提示框。"
+          }
+        }
+      }
+    },
+    "This Host cannot press keys from a mirror." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此主机无法接受来自镜像的按键。"
+          }
+        }
+      }
+    },
+    "This Host cannot run shell commands from a mirror." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此主机无法运行来自镜像的 shell 命令。"
           }
         }
       }
@@ -18343,6 +21344,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这台 Mac 没有地址为 %@ 的网络接口。"
+          }
+        }
+      }
+    },
+    "This Mac is not listening. Start listening to create a pairing code." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 Mac 未在监听。开始监听后即可创建配对码。"
           }
         }
       }
@@ -18477,6 +21488,26 @@
         }
       }
     },
+    "This link opens in %@. Continue only if you recognize and trust the destination." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此链接将在 %@ 中打开。请仅在你认识并信任该目标时继续。"
+          }
+        }
+      }
+    },
+    "This link opens in its default app. Continue only if you recognize and trust the destination." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此链接将在默认 App 中打开。请仅在你认识并信任该目标时继续。"
+          }
+        }
+      }
+    },
     "This pairing code expired. Refresh Code on Host and scan again." : {
       "localizations" : {
         "zh-Hans" : {
@@ -18533,6 +21564,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这将从 Prowl 中移除该配置。不会删除任何文件。"
+          }
+        }
+      }
+    },
+    "This removes the project from Prowl. Its worktrees and files on %@ stay as they are, and Prowl stops connecting to %@ for it. %@ stays in the host list." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会从 Prowl 中移除该项目。它在 %@ 上的 worktree 和文件保持不变，Prowl 也不再为它连接 %@。%@ 仍保留在主机列表中。"
+          }
+        }
+      }
+    },
+    "This removes the project from Prowl. Its worktrees and files on its host stay as they are." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会从 Prowl 中移除该项目。它在主机上的 worktree 和文件保持不变。"
           }
         }
       }
@@ -18607,6 +21658,16 @@
         }
       }
     },
+    "This shell takes one line without tabs from a mirror." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 shell 只接受来自镜像的不含制表符的单行内容。"
+          }
+        }
+      }
+    },
     "This step did not run." : {
       "localizations" : {
         "zh-Hans" : {
@@ -18623,6 +21684,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此步骤已跳过。"
+          }
+        }
+      }
+    },
+    "This text contains line breaks or a paste end sequence. If you paste it into a shell, it can run commands immediately." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文本包含换行符或粘贴结束序列。如果粘贴到 shell 中，可能会立即运行命令。"
+          }
+        }
+      }
+    },
+    "This version of Prowl cannot read ~/.prowl/hosts.json, so it adds no host to it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本的 Prowl 无法读取 ~/.prowl/hosts.json，因此不会向其中添加主机。"
+          }
+        }
+      }
+    },
+    "This version of Prowl cannot read ~/.prowl/hosts.json, so it does not change it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本的 Prowl 无法读取 ~/.prowl/hosts.json，因此不会修改它。"
           }
         }
       }
@@ -18693,6 +21784,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此工作流不会出现在启动入口中，也无法运行。"
+          }
+        }
+      }
+    },
+    "Through: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经由：%@"
           }
         }
       }
@@ -18923,12 +22024,42 @@
         }
       }
     },
+    "Turn Off" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        }
+      }
+    },
+    "Turn On" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启"
+          }
+        }
+      }
+    },
     "Turn on “Badge app icon” for Prowl in System Settings > Notifications." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "请在“系统设置 > 通知”中为 Prowl 打开“App 图标标记”。"
+          }
+        }
+      }
+    },
+    "Turning it off and on again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在祭出重启大法"
           }
         }
       }
@@ -19113,6 +22244,16 @@
         }
       }
     },
+    "Unable to use this image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用此图像"
+          }
+        }
+      }
+    },
     "Unarchive worktree" : {
       "localizations" : {
         "zh-Hans" : {
@@ -19163,42 +22304,22 @@
         }
       }
     },
-    "Uncolored repositories use a gray spine. Repositories with a custom color still use that color." : {
+    "Uncolored repositories use a gray spine." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未设颜色的仓库使用灰色书脊。设有自定义颜色的仓库仍使用该颜色。"
+            "value" : "未设颜色的仓库使用灰色书脊。"
           }
         }
       }
     },
-    "Uncolored repositories use a gray spine. Repository colors are ignored for Shelf spines." : {
+    "Uncolored repositories use the system tint color." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未设颜色的仓库使用灰色书脊。书架书脊会忽略仓库颜色。"
-          }
-        }
-      }
-    },
-    "Uncolored repositories use the system tint color. Repositories with a custom color still use that color." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未设颜色的仓库使用系统色调。设有自定义颜色的仓库仍使用该颜色。"
-          }
-        }
-      }
-    },
-    "Uncolored repositories use the system tint color. Repository colors are ignored for Shelf spines." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未设颜色的仓库使用系统色调。书架书脊会忽略仓库颜色。"
+            "value" : "未设颜色的仓库使用系统色调。"
           }
         }
       }
@@ -19283,6 +22404,16 @@
         }
       }
     },
+    "Ungroup" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消分组"
+          }
+        }
+      }
+    },
     "Unified" : {
       "localizations" : {
         "zh-Hans" : {
@@ -19313,12 +22444,32 @@
         }
       }
     },
+    "Unknown" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知"
+          }
+        }
+      }
+    },
     "Unknown error" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "未知错误"
+          }
+        }
+      }
+    },
+    "Unknown host" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知主机"
           }
         }
       }
@@ -19494,6 +22645,16 @@
         }
       }
     },
+    "Use Default Icon" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用默认图标"
+          }
+        }
+      }
+    },
     "Use Ghostty's Config" : {
       "localizations" : {
         "zh-Hans" : {
@@ -19534,6 +22695,16 @@
         }
       }
     },
+    "Use an image file as the icon of this group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用图像文件作为此分组的图标"
+          }
+        }
+      }
+    },
     "Use for Prowl" : {
       "localizations" : {
         "zh-Hans" : {
@@ -19554,6 +22725,16 @@
         }
       }
     },
+    "Use the New Target" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用新目标"
+          }
+        }
+      }
+    },
     "Use the card's title-bar button" : {
       "localizations" : {
         "zh-Hans" : {
@@ -19564,12 +22745,32 @@
         }
       }
     },
+    "Use the default folder icon" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用默认文件夹图标"
+          }
+        }
+      }
+    },
     "Use the default workflow icon" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用默认工作流图标"
+          }
+        }
+      }
+    },
+    "Use the new target of this host's SSH configuration" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用此主机 SSH 配置的新目标"
           }
         }
       }
@@ -19774,12 +22975,32 @@
         }
       }
     },
+    "Waiting for CI, as usual" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照例在等 CI"
+          }
+        }
+      }
+    },
     "Warming up shells" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在给 shell 预热"
+          }
+        }
+      }
+    },
+    "Warming up the context window" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在给上下文窗口暖场"
           }
         }
       }
@@ -19834,6 +23055,16 @@
         }
       }
     },
+    "When a pane runs ssh, Prowl opens its own connection to the same host and runs a read-only check to find agents. It installs nothing on the host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当窗格运行 ssh 时，Prowl 会另建一条到同一主机的连接，并运行只读检查来查找 Agent。它不会在主机上安装任何东西。"
+          }
+        }
+      }
+    },
     "When a pull request is merged" : {
       "localizations" : {
         "zh-Hans" : {
@@ -19850,16 +23081,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭时，所有书架书脊均使用所选的灰色或系统色调样式。"
-          }
-        }
-      }
-    },
-    "When enabled, Prowl attempts to restore tabs and splits after restart." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开启时，Prowl 会在重启后尝试恢复标签页和分屏。"
           }
         }
       }
@@ -20114,6 +23335,16 @@
         }
       }
     },
+    "Workflows cannot run in remote projects yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作流暂时无法在远程项目中运行。"
+          }
+        }
+      }
+    },
     "Workflows coordinate agents for repeatable tasks. Select one to review its setup or run it." : {
       "localizations" : {
         "zh-Hans" : {
@@ -20214,6 +23445,16 @@
         }
       }
     },
+    "Workspaces cannot include remote projects." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作区不能包含远程项目。"
+          }
+        }
+      }
+    },
     "Worktree" : {
       "localizations" : {
         "zh-Hans" : {
@@ -20290,6 +23531,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Worktree"
+          }
+        }
+      }
+    },
+    "Worktrees cannot be created in remote projects yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法在远程项目中创建 worktree。"
           }
         }
       }
@@ -20403,6 +23654,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "[调试] Toast：成功"
+          }
+        }
+      }
+    },
+    "^[%lld repository](inflect: true)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个仓库"
           }
         }
       }
@@ -20621,6 +23882,16 @@
         }
       }
     },
+    "connected to %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接到 %@"
+          }
+        }
+      }
+    },
     "connection refused." : {
       "localizations" : {
         "zh-Hans" : {
@@ -20650,6 +23921,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "默认分支"
+          }
+        }
+      }
+    },
+    "disconnected from %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已断开与 %@ 的连接"
           }
         }
       }
@@ -20704,6 +23985,16 @@
         }
       }
     },
+    "iPhone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone"
+          }
+        }
+      }
+    },
     "in %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -20750,6 +24041,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS 无法将此快捷键注册为全局快捷键。请选择其他快捷键。"
+          }
+        }
+      }
+    },
+    "macOS denied access to this folder. In System Settings > Privacy & Security, check that Prowl has access to it under Files and Folders or Full Disk Access, then retry.\nGit command failed: %@\n%@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 拒绝了对此文件夹的访问。请在“系统设置 > 隐私与安全性”中，确认 Prowl 在“文件与文件夹”或“完全磁盘访问权限”下拥有访问权限，然后重试。\nGit 命令失败：%@\n%@"
           }
         }
       }
@@ -20944,6 +24245,86 @@
         }
       }
     },
+    "ssh could not start" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh 无法启动"
+          }
+        }
+      }
+    },
+    "ssh failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ssh 失败"
+          }
+        }
+      }
+    },
+    "the connection failed or timed out" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接失败或超时"
+          }
+        }
+      }
+    },
+    "the host is not reachable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法访问主机"
+          }
+        }
+      }
+    },
+    "the host key is unknown or changed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机密钥未知或已更改"
+          }
+        }
+      }
+    },
+    "the host name does not resolve" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机名无法解析"
+          }
+        }
+      }
+    },
+    "the key was refused or needs a prompt" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密钥被拒绝，或需要交互式输入"
+          }
+        }
+      }
+    },
+    "the remote shell printed unexpected output" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程 shell 输出了意外内容"
+          }
+        }
+      }
+    },
     "theme = light:Monokai Pro Light Sun,dark:Dimmed Monokai" : {
       "shouldTranslate" : false
     },
@@ -20966,6 +24347,9 @@
           }
         }
       }
+    },
+    "user@example.com" : {
+      "shouldTranslate" : false
     },
     "value" : {
       "localizations" : {
@@ -21006,6 +24390,19 @@
           }
         }
       }
+    },
+    "~/.prowl/hosts.json changed while Prowl saved it. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prowl 保存 ~/.prowl/hosts.json 时它被修改了，请重试。"
+          }
+        }
+      }
+    },
+    "~/projects/app" : {
+      "shouldTranslate" : false
     },
     "·" : {
       "shouldTranslate" : false
@@ -21072,6 +24469,16 @@
     },
     "•" : {
       "shouldTranslate" : false
+    },
+    "… %lld more characters not shown" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "… 还有 %lld 个字符未显示"
+          }
+        }
+      }
     },
     "⌘ + scroll, or pinch gesture" : {
       "localizations" : {

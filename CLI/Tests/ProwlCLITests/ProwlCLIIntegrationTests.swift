@@ -933,6 +933,32 @@ final class ProwlCLIIntegrationTests: XCTestCase {
     }
   }
 
+  /// An absolute `--path` goes to the app as typed (no trailing slash): in a remote folder it
+  /// is a path on the host, which this Mac must not resolve (docs-ai 084 C3c).
+  func testCreateTabSendsAnAbsolutePathAsTyped() throws {
+    let socketPath = temporarySocketPath(suffix: "create-tab-host-path")
+    let response = try CommandResponse(
+      ok: true,
+      command: "create",
+      schemaVersion: "prowl.cli.create.v1",
+      data: RawJSON(encoding: makeLifecyclePayload(resource: .tab))
+    )
+
+    let (requestData, result) = try runWithMockServer(
+      socketPath: socketPath,
+      response: response,
+      args: ["create", "tab", "mini:/private/tmp/app", "--path", "/private/tmp/app/./sub/", "--json"]
+    )
+
+    XCTAssertEqual(result.exitCode, 0)
+    let envelope = try JSONDecoder().decode(CommandEnvelope.self, from: requestData)
+    if case .create(let input) = envelope.command {
+      XCTAssertEqual(input.path, "/private/tmp/app/./sub")
+    } else {
+      XCTFail("Expected create command envelope")
+    }
+  }
+
   func testCreatePaneCommandRoundTripsOverSocket() throws {
     let socketPath = temporarySocketPath(suffix: "create-pane")
     let response = try CommandResponse(
@@ -1561,8 +1587,9 @@ final class ProwlCLIIntegrationTests: XCTestCase {
       XCTAssertEqual(skills.map { $0["id"] as? String }, ["prowl-cli", "reviewer"])
       XCTAssertEqual(skills.map { $0["audience"] as? String }, ["user", "workflow"])
       let targets = try XCTUnwrap(skills[0]["targets"] as? [[String: Any]])
-      XCTAssertEqual(targets.map { $0["id"] as? String }, ["claude", "codex", "agents", "devin", "antigravity"])
-      XCTAssertEqual(targets.map { $0["detected"] as? Bool }, [true, false, true, false, false])
+      XCTAssertEqual(
+        targets.map { $0["id"] as? String }, ["claude", "codex", "agents", "devin", "antigravity", "trae"])
+      XCTAssertEqual(targets.map { $0["detected"] as? Bool }, [true, false, true, false, false, false])
       XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.socketPath), "The command never touches the socket")
 
       let text = try runProwl(args: ["skills", "list", "--no-color"], environment: fixture.environment)
@@ -1578,7 +1605,7 @@ final class ProwlCLIIntegrationTests: XCTestCase {
       let install = try runProwl(
         args: [
           "skills", "install", "prowl-cli", "--target", "claude", "--target", "codex", "--target", "agents", "--target", "devin",
-          "--target", "antigravity", "--json",
+          "--target", "antigravity", "--target", "trae", "--json",
         ],
         environment: fixture.environment
       )
@@ -1591,12 +1618,15 @@ final class ProwlCLIIntegrationTests: XCTestCase {
       XCTAssertEqual(installData["root"] as? String, fixture.home.path(percentEncoded: false))
       XCTAssertNil(installData["note"])
       let installResults = try XCTUnwrap(installData["results"] as? [[String: Any]])
-      XCTAssertEqual(installResults.map { $0["target"] as? String }, ["claude", "codex", "agents", "devin", "antigravity"])
+      XCTAssertEqual(
+        installResults.map { $0["target"] as? String }, ["claude", "codex", "agents", "devin", "antigravity", "trae"])
       XCTAssertEqual(
         installResults.map { $0["before"] as? String },
-        ["not_installed", "not_installed", "not_installed", "not_installed", "not_installed"])
-      XCTAssertEqual(installResults.map { $0["after"] as? String }, ["installed", "installed", "installed", "installed", "installed"])
-      for target in [".claude", ".codex", ".agents", ".config/devin", ".gemini/antigravity-cli"] {
+        ["not_installed", "not_installed", "not_installed", "not_installed", "not_installed", "not_installed"])
+      XCTAssertEqual(
+        installResults.map { $0["after"] as? String },
+        ["installed", "installed", "installed", "installed", "installed", "installed"])
+      for target in [".claude", ".codex", ".agents", ".config/devin", ".gemini/antigravity-cli", ".trae"] {
         let link = fixture.home.appending(path: "\(target)/skills/prowl-cli").path(percentEncoded: false)
         XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: link), fixture.skillPath("prowl-cli"))
       }
@@ -1606,7 +1636,7 @@ final class ProwlCLIIntegrationTests: XCTestCase {
       let listData = try XCTUnwrap(try jsonObject(from: list.stdout)["data"] as? [String: Any])
       let listed = try XCTUnwrap(listData["skills"] as? [[String: Any]])
       let statuses = try XCTUnwrap(listed[0]["targets"] as? [[String: Any]]).map { $0["status"] as? String }
-      XCTAssertEqual(statuses, ["installed", "installed", "installed", "installed", "installed"])
+      XCTAssertEqual(statuses, ["installed", "installed", "installed", "installed", "installed", "installed"])
 
       let uninstall = try runProwl(args: ["skills", "uninstall", "--json"], environment: fixture.environment)
       XCTAssertEqual(uninstall.exitCode, 0, uninstall.stderr)
@@ -1614,11 +1644,12 @@ final class ProwlCLIIntegrationTests: XCTestCase {
       let uninstallData = try XCTUnwrap(try jsonObject(from: uninstall.stdout)["data"] as? [String: Any])
       XCTAssertEqual(uninstallData["action"] as? String, "uninstall")
       let uninstallResults = try XCTUnwrap(uninstallData["results"] as? [[String: Any]])
-      XCTAssertEqual(uninstallResults.map { $0["target"] as? String }, ["claude", "codex", "agents", "devin", "antigravity"])
+      XCTAssertEqual(
+        uninstallResults.map { $0["target"] as? String }, ["claude", "codex", "agents", "devin", "antigravity", "trae"])
       XCTAssertEqual(
         uninstallResults.map { $0["after"] as? String },
-        ["not_installed", "not_installed", "not_installed", "not_installed", "not_installed"])
-      for target in [".claude", ".codex", ".agents", ".config/devin", ".gemini/antigravity-cli"] {
+        ["not_installed", "not_installed", "not_installed", "not_installed", "not_installed", "not_installed"])
+      for target in [".claude", ".codex", ".agents", ".config/devin", ".gemini/antigravity-cli", ".trae"] {
         let link = fixture.home.appending(path: "\(target)/skills/prowl-cli").path(percentEncoded: false)
         XCTAssertNil(try? FileManager.default.attributesOfItem(atPath: link))
         XCTAssertTrue(FileManager.default.fileExists(atPath: fixture.home.appending(path: "\(target)/skills").path()))

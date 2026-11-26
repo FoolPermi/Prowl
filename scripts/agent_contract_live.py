@@ -151,7 +151,8 @@ def runtime_configuration(runtime, route, directory):
                            COPILOT_PROVIDER_BASE_URL=base, COPILOT_PROVIDER_WIRE_API='completions',
                            COPILOT_PROVIDER_MODEL=model, COPILOT_PROVIDER_MAX_OUTPUT_TOKENS='512',
                            COPILOT_OFFLINE='true')
-        arguments = ['--no-custom-instructions', '--no-auto-update', '--no-remote', '--no-ask-user',
+        # Copilot 1.0.114 removed `--no-remote`; remote access is now set in a session with `/remote`.
+        arguments = ['--no-custom-instructions', '--no-auto-update', '--no-ask-user',
                      '--available-tools=', '--disable-builtin-mcps', '--stream', 'off']
     elif runtime == 'droid':
         config = state / 'settings.json'
@@ -161,7 +162,8 @@ def runtime_configuration(runtime, route, directory):
         core.write_json(config, {'customModels': [{'model': model, 'id': model_id, 'displayName': 'Contract Flash',
             'baseUrl': base, 'apiKey': '${' + key + '}', 'provider': 'generic-chat-completion-api',
             'maxOutputTokens': 512, 'extraArgs': {'thinking': {'type': 'disabled'}}}]})
-        arguments = ['--settings', str(config), '-m', model_id, '--enabled-tools', '', '--disable-builtin-skills']
+        # Droid 1.0 needs at least one tool ID. TodoWrite cannot read or change anything outside the session.
+        arguments = ['--settings', str(config), '-m', model_id, '--only-tools', 'TodoWrite', '--disable-builtin-skills']
         # Factory credentials remain in its normal home: BYOK may still require a Factory account.
     elif runtime in ('pi', 'omp'):
         environment['PI_CODING_AGENT_DIR'] = str(state)

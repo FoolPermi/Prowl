@@ -62,7 +62,7 @@ final class MirrorCommandService {
     }
     do {
       let data = try JSONEncoder().encode(message.request)
-      let envelope = try JSONDecoder().decode(CommandEnvelope.self, from: data)
+      let envelope = Self.personalKickoff(try JSONDecoder().decode(CommandEnvelope.self, from: data))
       let task = Task { @MainActor [router, worktrees] in
         guard authorize(), !Task.isCancelled else {
           return Self.failure("The mirror no longer owns this pane.")
@@ -104,6 +104,9 @@ final class MirrorCommandService {
       return failure(
         "Host cannot verify an empty shell command line. Use an Agent Profile or control the shell on Host."
       )
+    case .promptRespond, .agentKeys:
+      // The Mirror Host handles these itself; they never reach the CLI router.
+      return failure("Prompt answers and keys go to the Mirror Host.")
     case .create(let input):
       guard input.resource == "tab", input.background,
         input.launch == nil || input.launch?.profile.isEmpty == false,
@@ -113,13 +116,26 @@ final class MirrorCommandService {
     return nil
   }
 
+  /// A person starts a mirror session and reads the reply, so a Profile launch is interactive: the
+  /// prompt goes in as typed, without a dispatch receipt and its completion protocol (docs-ai 089).
+  static func personalKickoff(_ envelope: CommandEnvelope) -> CommandEnvelope {
+    guard case .create(let input) = envelope.command, let launch = input.launch else { return envelope }
+    return CommandEnvelope(
+      output: envelope.output,
+      command: .create(
+        CreateInput(
+          resource: input.resource, selector: input.selector, path: input.path, direction: input.direction,
+          launch: CreateLaunchInput(profile: launch.profile, prompt: launch.prompt, interactive: true),
+          background: input.background)))
+  }
+
   private func failure(_ message: String) -> MirrorJSON { Self.failure(message) }
 
   private static let encodingFailure = failure(
     "Could not encode the command result. Check Host before retrying.",
     code: "REMOTE_COMMAND_UNCONFIRMED")
 
-  private static func failure(_ message: String, code: String = "REMOTE_COMMAND_REJECTED")
+  static func failure(_ message: String, code: String = "REMOTE_COMMAND_REJECTED")
     -> MirrorJSON
   {
     .object([

@@ -1,3 +1,4 @@
+import Clocks
 import ComposableArchitecture
 import DependenciesTestSupport
 import Foundation
@@ -11,6 +12,7 @@ import Testing
 // `repositoriesChanged` kicks off workflow history maintenance, which reads the
 // date dependency. Isolate history per test so recovery cannot interrupt another test's runs.
 @Suite(
+  .dependency(\.continuousClock, ImmediateClock()),
   .dependency(\.date.now, Date(timeIntervalSince1970: 1_700_000_000)),
   .dependencies {
     $0[WorkflowHistoryStorageKey.self] = WorkflowHistoryStorage(
@@ -53,7 +55,44 @@ struct AppFeatureTerminalLayoutRestoreTests {
     )
   }
 
-  @Test(.dependencies) func repositoriesChangedDuringRestoringPhaseDoesNotTriggerRestore() async {
+  @Test(.dependencies) func repositoriesChangedDuringRestoringPhaseSendsProvisionalRestore() async {
+    let worktree = makeWorktree()
+    let repository = makeRepository(worktrees: [worktree])
+    var repositoriesState = RepositoriesFeature.State(repositories: [repository])
+    repositoriesState.snapshotPersistencePhase = .restoring
+    repositoriesState.selection = .worktree(worktree.id)
+    var settings = SettingsFeature.State()
+    settings.restoreTerminalLayoutOnLaunch = true
+    let sentCommands = LockIsolated<[TerminalClient.Command]>([])
+
+    let store = TestStore(
+      initialState: AppFeature.State(repositories: repositoriesState, settings: settings)
+    ) {
+      AppFeature()
+    } withDependencies: {
+      $0.terminalClient.send = { command in
+        sentCommands.withValue { $0.append(command) }
+      }
+      $0.worktreeInfoWatcher.send = { _ in }
+    }
+    store.exhaustivity = .off
+
+    // The cached repository list restores at once instead of waiting for the live load.
+    await store.send(.repositories(.delegate(.repositoriesChanged([repository])))) {
+      $0.repositories.selection = nil
+    }
+    await store.finish()
+
+    #expect(
+      sentCommands.value.contains(
+        .restoreLayoutSnapshot(worktrees: [worktree], isProvisional: true)
+      )
+    )
+    // The terminal can decline a provisional restore, so the live load must still be able to restore.
+    #expect(store.state.launchRestoreMode == .restoreLayout)
+  }
+
+  @Test(.dependencies) func liveLoadRestoresWhenProvisionalRestoreDidNotSettle() async {
     let worktree = makeWorktree()
     let repository = makeRepository(worktrees: [worktree])
     var repositoriesState = RepositoriesFeature.State(repositories: [repository])
@@ -74,22 +113,82 @@ struct AppFeatureTerminalLayoutRestoreTests {
     }
     store.exhaustivity = .off
 
-    // repositoriesChanged arrives while phase is still .restoring (from snapshot load).
-    // Layout restore must NOT trigger yet — only after phase becomes .active.
     await store.send(.repositories(.delegate(.repositoriesChanged([repository]))))
     await store.finish()
+    await store.send(liveLoad(of: repository))
+    await store.finish()
+    await store.skipReceivedActions()
+    #expect(store.state.launchRestoreMode == .lastFocusedWorktree)
+
+    let restores = sentCommands.value.filter {
+      if case .restoreLayoutSnapshot = $0 { return true }
+      return false
+    }
+    #expect(
+      restores == [
+        .restoreLayoutSnapshot(worktrees: [worktree], isProvisional: true),
+        .restoreLayoutSnapshot(worktrees: [worktree], isProvisional: false),
+      ])
+  }
+
+  @Test(.dependencies) func settledProvisionalRestoreIsNotRequestedAgainByLiveLoad() async {
+    let worktree = makeWorktree()
+    let repository = makeRepository(worktrees: [worktree])
+    var repositoriesState = RepositoriesFeature.State(repositories: [repository])
+    repositoriesState.snapshotPersistencePhase = .restoring
+    var settings = SettingsFeature.State()
+    settings.restoreTerminalLayoutOnLaunch = true
+    var appState = AppFeature.State(repositories: repositoriesState, settings: settings)
+    appState.isRestoringLaunchLayout = true
+    appState.repositories.isLaunchLayoutRestorePending = true
+    let sentCommands = LockIsolated<[TerminalClient.Command]>([])
+
+    let store = TestStore(initialState: appState) {
+      AppFeature()
+    } withDependencies: {
+      $0.terminalClient.send = { command in
+        sentCommands.withValue { $0.append(command) }
+      }
+      $0.worktreeInfoWatcher.send = { _ in }
+    }
+    store.exhaustivity = .off
+
+    await store.send(.repositories(.delegate(.repositoriesChanged([repository]))))
+    await store.send(.terminalEvent(.layoutRestored(selectedWorktreeID: worktree.id))) {
+      $0.isRestoringLaunchLayout = false
+      $0.repositories.isLaunchLayoutRestorePending = false
+      $0.launchRestoreMode = .lastFocusedWorktree
+    }
+    await store.receive(\.repositories.selectWorktree)
+    await store.finish()
+    sentCommands.withValue { $0.removeAll() }
+
+    await store.send(liveLoad(of: repository))
+    await store.finish()
+    await store.skipReceivedActions()
 
     #expect(
       sentCommands.value.contains {
-        if case .restoreLayoutSnapshot = $0 {
-          return true
-        }
+        if case .restoreLayoutSnapshot = $0 { return true }
         return false
       } == false
     )
-    // launchRestoreMode should remain .restoreLayout so the next repositoriesChanged
-    // (after phase → .active) still has a chance to trigger the restore.
-    #expect(store.state.launchRestoreMode == .restoreLayout)
+    #expect(store.state.repositories.selection == .worktree(worktree.id))
+  }
+
+  @Test(.dependencies) func layoutRestoreFailedEndsLaunchRestore() async {
+    var appState = AppFeature.State()
+    appState.isRestoringLaunchLayout = true
+    appState.repositories.isLaunchLayoutRestorePending = true
+    let store = TestStore(initialState: appState) {
+      AppFeature()
+    }
+    store.exhaustivity = .off
+
+    await store.send(.terminalEvent(.layoutRestoreFailed(message: "reset"))) {
+      $0.isRestoringLaunchLayout = false
+      $0.repositories.isLaunchLayoutRestorePending = false
+    }
   }
 
   @Test(.dependencies) func repositoriesChangedRestoresLayoutWhenSomeRepositoriesFailed() async {
@@ -122,7 +221,7 @@ struct AppFeatureTerminalLayoutRestoreTests {
 
     #expect(
       sentCommands.value.contains(
-        .restoreLayoutSnapshot(worktrees: [worktree], allowsMissingWorktrees: true)
+        .restoreLayoutSnapshot(worktrees: [worktree])
       )
     )
   }
@@ -132,10 +231,12 @@ struct AppFeatureTerminalLayoutRestoreTests {
     let repository = makeRepository(worktrees: [worktree])
     var repositoriesState = RepositoriesFeature.State(repositories: [repository])
     repositoriesState.snapshotPersistencePhase = .active
+    var settings = SettingsFeature.State()
+    settings.restoreTerminalLayoutOnLaunch = false
     let sentCommands = LockIsolated<[TerminalClient.Command]>([])
 
     let store = TestStore(
-      initialState: AppFeature.State(repositories: repositoriesState, settings: SettingsFeature.State())
+      initialState: AppFeature.State(repositories: repositoriesState, settings: settings)
     ) {
       AppFeature()
     } withDependencies: {
@@ -209,7 +310,7 @@ struct AppFeatureTerminalLayoutRestoreTests {
     var repositoriesState = RepositoriesFeature.State(repositories: [repository])
     repositoriesState.snapshotPersistencePhase = .active
     var appState = AppFeature.State(repositories: repositoriesState, settings: SettingsFeature.State())
-    appState.launchRestoreMode = .cliOpenPath(worktree.workingDirectory.path(percentEncoded: false))
+    appState.launchRestoreMode = .cliOpenPath(worktree.localURL!.path(percentEncoded: false))
     let sentCommands = LockIsolated<[TerminalClient.Command]>([])
 
     let store = TestStore(initialState: appState) {
@@ -280,9 +381,11 @@ struct AppFeatureTerminalLayoutRestoreTests {
     repositoriesState.selection = .worktree(worktree.id)
     setDefaultViewMode(.shelf)
     defer { setDefaultViewMode(.normal) }
+    var settings = SettingsFeature.State()
+    settings.restoreTerminalLayoutOnLaunch = false
 
     let store = TestStore(
-      initialState: AppFeature.State(repositories: repositoriesState)
+      initialState: AppFeature.State(repositories: repositoriesState, settings: settings)
     ) {
       AppFeature()
     } withDependencies: {
@@ -309,10 +412,12 @@ struct AppFeatureTerminalLayoutRestoreTests {
     repositoriesState.selection = .worktree(worktree.id)
     setDefaultViewMode(.canvas)
     defer { setDefaultViewMode(.normal) }
+    var settings = SettingsFeature.State()
+    settings.restoreTerminalLayoutOnLaunch = false
     let sentCommands = LockIsolated<[TerminalClient.Command]>([])
 
     let store = TestStore(
-      initialState: AppFeature.State(repositories: repositoriesState)
+      initialState: AppFeature.State(repositories: repositoriesState, settings: settings)
     ) {
       AppFeature()
     } withDependencies: {
@@ -326,7 +431,7 @@ struct AppFeatureTerminalLayoutRestoreTests {
     await store.send(.repositories(.delegate(.repositoriesChanged([repository])))) {
       $0.hasAppliedInitialViewMode = true
     }
-    await store.receive(\.repositories.toggleCanvas)
+    await store.receive(\.repositories.enterCanvasAtLaunch)
     await store.receive(\.repositories.selectCanvas) {
       $0.repositories.preCanvasWorktreeID = worktree.id
       $0.repositories.preCanvasTerminalTargetID = worktree.id
@@ -369,7 +474,7 @@ struct AppFeatureTerminalLayoutRestoreTests {
       $0.repositories.selection = .worktree(worktree.id)
       $0.repositories.openedWorktreeIDs = [worktree.id]
     }
-    await store.receive(\.repositories.toggleCanvas)
+    await store.receive(\.repositories.enterCanvasAtLaunch)
     await store.receive(\.repositories.selectCanvas) {
       $0.repositories.preCanvasWorktreeID = worktree.id
       $0.repositories.preCanvasTerminalTargetID = worktree.id
@@ -381,6 +486,223 @@ struct AppFeatureTerminalLayoutRestoreTests {
       sentCommands.value.contains(
         .ensureInitialTab(worktree, runSetupScriptIfNew: false, focusing: false)
       )
+    )
+  }
+
+  @Test(.dependencies) func layoutRestoredNilSelectsLastFocusedWorktree() async {
+    let worktree = makeWorktree()
+    let repository = makeRepository(worktrees: [worktree])
+    var repositoriesState = RepositoriesFeature.State(repositories: [repository])
+    repositoriesState.lastFocusedWorktreeID = worktree.id
+    repositoriesState.selection = nil
+    setDefaultViewMode(.normal)
+
+    let store = TestStore(
+      initialState: AppFeature.State(repositories: repositoriesState)
+    ) {
+      AppFeature()
+    } withDependencies: {
+      $0.terminalClient.send = { _ in }
+    }
+    store.exhaustivity = .off
+
+    await store.send(.terminalEvent(.layoutRestored(selectedWorktreeID: nil)))
+    await store.receive(\.repositories.selectWorktree) {
+      $0.repositories.selection = .worktree(worktree.id)
+    }
+  }
+
+  @Test(.dependencies) func layoutRestoredNilSelectsAvailableWorktreeWhenLastFocusedIsGone() async {
+    let worktree = makeWorktree()
+    let repository = makeRepository(worktrees: [worktree])
+    var repositoriesState = RepositoriesFeature.State(repositories: [repository])
+    repositoriesState.lastFocusedWorktreeID = "/tmp/removed/worktree"
+    repositoriesState.selection = nil
+    setDefaultViewMode(.normal)
+
+    let store = TestStore(
+      initialState: AppFeature.State(repositories: repositoriesState)
+    ) {
+      AppFeature()
+    } withDependencies: {
+      $0.terminalClient.send = { _ in }
+    }
+    store.exhaustivity = .off
+
+    await store.send(.terminalEvent(.layoutRestored(selectedWorktreeID: nil)))
+    await store.receive(\.repositories.selectWorktree) {
+      $0.repositories.selection = .worktree(worktree.id)
+    }
+  }
+
+  @Test(.dependencies) func layoutRestoreFailedSelectsLastFocusedWorktree() async {
+    let worktree = makeWorktree()
+    let repository = makeRepository(worktrees: [worktree])
+    var repositoriesState = RepositoriesFeature.State(repositories: [repository])
+    repositoriesState.lastFocusedWorktreeID = worktree.id
+    repositoriesState.selection = nil
+    setDefaultViewMode(.normal)
+
+    let store = TestStore(
+      initialState: AppFeature.State(repositories: repositoriesState)
+    ) {
+      AppFeature()
+    } withDependencies: {
+      $0.terminalClient.send = { _ in }
+    }
+    store.exhaustivity = .off
+
+    await store.send(.terminalEvent(.layoutRestoreFailed(message: "reset")))
+    await store.receive(\.repositories.selectWorktree) {
+      $0.repositories.selection = .worktree(worktree.id)
+    }
+  }
+
+  @Test(.dependencies) func layoutRestoredNilSelectsPlainFolderWhenNoWorktreeIsAvailable() async {
+    let plainRepository = makePlainRepository()
+    var repositoriesState = RepositoriesFeature.State(repositories: [plainRepository])
+    repositoriesState.lastFocusedWorktreeID = "/tmp/removed/worktree"
+    repositoriesState.selection = nil
+    setDefaultViewMode(.normal)
+
+    let store = TestStore(
+      initialState: AppFeature.State(repositories: repositoriesState)
+    ) {
+      AppFeature()
+    } withDependencies: {
+      $0.terminalClient.send = { _ in }
+    }
+    store.exhaustivity = .off
+
+    await store.send(.terminalEvent(.layoutRestored(selectedWorktreeID: nil)))
+    await store.receive(\.repositories.selectRepository)
+  }
+
+  @Test(.dependencies) func layoutRestoreFailedSelectsPlainFolderWhenNoWorktreeIsAvailable() async {
+    let plainRepository = makePlainRepository()
+    var repositoriesState = RepositoriesFeature.State(repositories: [plainRepository])
+    repositoriesState.selection = nil
+    setDefaultViewMode(.normal)
+
+    let store = TestStore(
+      initialState: AppFeature.State(repositories: repositoriesState)
+    ) {
+      AppFeature()
+    } withDependencies: {
+      $0.terminalClient.send = { _ in }
+    }
+    store.exhaustivity = .off
+
+    await store.send(.terminalEvent(.layoutRestoreFailed(message: "reset")))
+    await store.receive(\.repositories.selectRepository)
+  }
+
+  @Test(.dependencies) func layoutRestoredNilPrefersWorktreeOverPlainFolder() async {
+    let worktree = makeWorktree()
+    let repository = makeRepository(worktrees: [worktree])
+    var repositoriesState = RepositoriesFeature.State(repositories: [makePlainRepository(), repository])
+    repositoriesState.selection = nil
+    setDefaultViewMode(.normal)
+
+    let store = TestStore(
+      initialState: AppFeature.State(repositories: repositoriesState)
+    ) {
+      AppFeature()
+    } withDependencies: {
+      $0.terminalClient.send = { _ in }
+    }
+    store.exhaustivity = .off
+
+    await store.send(.terminalEvent(.layoutRestored(selectedWorktreeID: nil)))
+    await store.receive(\.repositories.selectWorktree) {
+      $0.repositories.selection = .worktree(worktree.id)
+    }
+  }
+
+  @Test(.dependencies) func layoutRestoredDefaultCanvasFocusesSelectedWorktree() async {
+    let worktree = makeWorktree()
+    let repository = makeRepository(worktrees: [worktree])
+    var repositoriesState = RepositoriesFeature.State(repositories: [repository])
+    repositoriesState.selection = nil
+    setDefaultViewMode(.canvas)
+    defer { setDefaultViewMode(.normal) }
+
+    let store = TestStore(
+      initialState: AppFeature.State(repositories: repositoriesState)
+    ) {
+      AppFeature()
+    } withDependencies: {
+      $0.terminalClient.send = { _ in }
+    }
+    store.exhaustivity = .off
+
+    await store.send(.terminalEvent(.layoutRestored(selectedWorktreeID: worktree.id)))
+    await store.finish()
+    await store.skipReceivedActions()
+
+    #expect(store.state.repositories.selection == .canvas)
+    let request = store.state.repositories.pendingCanvasFocusRequest
+    #expect(request?.target == .selectedTabInWorktree(worktree.id))
+    #expect(request?.viewport == .reveal)
+  }
+
+  @Test(.dependencies) func repositoriesChangedDefaultCanvasFocusesAnchorWithoutRestore() async {
+    let worktree = makeWorktree()
+    let repository = makeRepository(worktrees: [worktree])
+    var repositoriesState = RepositoriesFeature.State(repositories: [repository])
+    repositoriesState.selection = .worktree(worktree.id)
+    setDefaultViewMode(.canvas)
+    defer { setDefaultViewMode(.normal) }
+    var settings = SettingsFeature.State()
+    settings.restoreTerminalLayoutOnLaunch = false
+
+    let store = TestStore(
+      initialState: AppFeature.State(repositories: repositoriesState, settings: settings)
+    ) {
+      AppFeature()
+    } withDependencies: {
+      $0.terminalClient.send = { _ in }
+      $0.worktreeInfoWatcher.send = { _ in }
+    }
+    store.exhaustivity = .off
+
+    await store.send(.repositories(.delegate(.repositoriesChanged([repository]))))
+    await store.finish()
+    await store.skipReceivedActions()
+
+    #expect(store.state.repositories.pendingCanvasFocusRequest?.target == .selectedTabInWorktree(worktree.id))
+  }
+
+  @Test(.dependencies) func layoutRestoredDefaultCanvasEntersWithOnlyPlainFolder() async {
+    let plainRepository = makePlainRepository()
+    var repositoriesState = RepositoriesFeature.State(repositories: [plainRepository])
+    repositoriesState.selection = nil
+    setDefaultViewMode(.canvas)
+    defer { setDefaultViewMode(.normal) }
+    let sentCommands = LockIsolated<[TerminalClient.Command]>([])
+
+    let store = TestStore(
+      initialState: AppFeature.State(repositories: repositoriesState)
+    ) {
+      AppFeature()
+    } withDependencies: {
+      $0.terminalClient.send = { command in
+        sentCommands.withValue { $0.append(command) }
+      }
+    }
+    store.exhaustivity = .off
+
+    await store.send(.terminalEvent(.layoutRestored(selectedWorktreeID: nil)))
+    await store.finish()
+    await store.skipReceivedActions()
+
+    #expect(store.state.repositories.selection == .canvas)
+    #expect(store.state.repositories.pendingCanvasFocusRequest?.target == .selectedTabInWorktree(plainRepository.id))
+    #expect(
+      sentCommands.value.contains { command in
+        if case .ensureInitialTab(let worktree, _, _) = command { return worktree.id == plainRepository.id }
+        return false
+      }
     )
   }
 
@@ -417,7 +739,7 @@ struct AppFeatureTerminalLayoutRestoreTests {
     await store.finish()
   }
 
-  @Test(.dependencies) func scenePhaseInactiveSavesLayoutSnapshotAfterRestoreConsumed() async {
+  @Test(.dependencies) func resigningActiveSavesLayoutSnapshotAfterRestoreConsumed() async {
     let worktree = makeWorktree()
     let repository = makeRepository(worktrees: [worktree])
     var repositoriesState = RepositoriesFeature.State(repositories: [repository])
@@ -446,14 +768,14 @@ struct AppFeatureTerminalLayoutRestoreTests {
     await store.finish()
     sentCommands.withValue { $0.removeAll() }
 
-    // Now scenePhase inactive should trigger save
-    await store.send(.scenePhaseChanged(.inactive))
+    // Now resigning active should trigger save
+    await store.send(.appActivityChanged(isActive: false))
     await store.finish()
 
     #expect(sentCommands.value == [.saveLayoutSnapshot])
   }
 
-  @Test(.dependencies) func scenePhaseInactiveSkipsSaveDuringPendingRestore() async {
+  @Test(.dependencies) func resigningActiveSkipsSaveDuringPendingRestore() async {
     let sentCommands = LockIsolated<[TerminalClient.Command]>([])
     var settings = SettingsFeature.State()
     settings.restoreTerminalLayoutOnLaunch = true
@@ -468,13 +790,13 @@ struct AppFeatureTerminalLayoutRestoreTests {
 
     // launchRestoreMode is .restoreLayout — save must be skipped
     // to prevent clearing a snapshot before restore has a chance to load it
-    await store.send(.scenePhaseChanged(.inactive))
+    await store.send(.appActivityChanged(isActive: false))
     await store.finish()
 
     #expect(!sentCommands.value.contains(.saveLayoutSnapshot))
   }
 
-  @Test(.dependencies) func scenePhaseInactiveSkipsSaveWhenRestoreDisabled() async {
+  @Test(.dependencies) func resigningActiveSkipsSaveWhenRestoreDisabled() async {
     let sentCommands = LockIsolated<[TerminalClient.Command]>([])
     let store = TestStore(initialState: AppFeature.State()) {
       AppFeature()
@@ -485,13 +807,13 @@ struct AppFeatureTerminalLayoutRestoreTests {
     }
     store.exhaustivity = .off
 
-    await store.send(.scenePhaseChanged(.inactive))
+    await store.send(.appActivityChanged(isActive: false))
     await store.finish()
 
     #expect(!sentCommands.value.contains(.saveLayoutSnapshot))
   }
 
-  @Test(.dependencies) func clearLayoutSuppressesSaveOnScenePhaseInactive() async {
+  @Test(.dependencies) func clearLayoutSuppressesSaveOnResigningActive() async {
     let sentCommands = LockIsolated<[TerminalClient.Command]>([])
     var settings = SettingsFeature.State()
     settings.restoreTerminalLayoutOnLaunch = true
@@ -513,14 +835,14 @@ struct AppFeatureTerminalLayoutRestoreTests {
 
     sentCommands.withValue { $0.removeAll() }
 
-    // Scene phase inactive should NOT save because layout was cleared
-    await store.send(.scenePhaseChanged(.inactive))
+    // Resigning active should NOT save because layout was cleared
+    await store.send(.appActivityChanged(isActive: false))
     await store.finish()
 
     #expect(!sentCommands.value.contains(.saveLayoutSnapshot))
   }
 
-  @Test(.dependencies) func suppressLayoutSavePersistsAcrossMultipleScenePhaseChanges() async {
+  @Test(.dependencies) func suppressLayoutSavePersistsAcrossMultipleActivityChanges() async {
     let sentCommands = LockIsolated<[TerminalClient.Command]>([])
     var settings = SettingsFeature.State()
     settings.restoreTerminalLayoutOnLaunch = true
@@ -540,10 +862,10 @@ struct AppFeatureTerminalLayoutRestoreTests {
     }
     await store.finish()
 
-    // Multiple inactive/active cycles should all skip saving
+    // Multiple resign cycles should all skip saving
     for _ in 0..<3 {
       sentCommands.withValue { $0.removeAll() }
-      await store.send(.scenePhaseChanged(.inactive))
+      await store.send(.appActivityChanged(isActive: false))
       await store.finish()
       #expect(!sentCommands.value.contains(.saveLayoutSnapshot))
     }
@@ -567,6 +889,13 @@ private func makeRepository(worktrees: [Worktree]) -> Repository {
     name: "repo",
     worktrees: IdentifiedArray(uniqueElements: worktrees)
   )
+}
+
+/// The first live load after the cached list, which moves the phase out of `.restoring`.
+private func liveLoad(of repository: Repository) -> AppFeature.Action {
+  .repositories(
+    .repositoriesLoaded(
+      [repository], failures: [], roots: [.local(URL(fileURLWithPath: "/tmp/repo"))], animated: false))
 }
 
 private func makePlainRepository() -> Repository {

@@ -27,10 +27,10 @@ why Prowl is fully native and CJK-correct.
 
 | Operation | How |
 |-----------|-----|
-| New tab | Terminal menu → **New Terminal** (Ghostty `new_tab`, typically `⌘T`); the **+** on a Shelf spine; the [`prowl create tab`](cli.md) CLI |
+| New tab | File menu → **New Terminal** (Ghostty `new_tab`, typically `⌘T`); the **+** on a Shelf spine; the [`prowl create tab`](cli.md) CLI |
 | Select tab 1–9 | `⌘1`–`⌘9` |
 | Previous / Next tab | `⌘⇧[` / `⌘⇧]` |
-| Close focused tab | Terminal menu → **Close Terminal Tab** (Ghostty `close_tab`) |
+| Close focused tab | File menu → **Close Terminal Tab** (Ghostty `close_tab`) |
 | Close (right-click a tab) | Close Tab · Close Other Tabs · Close Tabs to the Right · Close All |
 | Undo a close | Ghostty `undo` (typically `⌘Z`) within `undo-timeout` (5 s default) restores the last closed tab or pane in place; `redo` (`⌘⇧Z`) closes it again. See [undo close](../reference/keyboard-shortcuts.md#undo-close) |
 | Rename tab | Right-click → **Rename Tab** (sets a custom title) |
@@ -51,7 +51,7 @@ Splitting is handled by Ghostty actions (bind/keys in your Ghostty config):
 | Resize split | `resize_split:<dir>:<px>` |
 | Equalize splits | `equalize_splits` |
 | Zoom / maximize a pane | `toggle_split_zoom` (app default `⌘⌥⇧F`) |
-| Close a pane | `close_surface` (Terminal menu → **Close Terminal**) |
+| Close a pane | `close_surface` (File menu → **Close Terminal**) |
 
 App-level pane navigation (works inside the terminal too): `⌘[` / `⌘]` previous /
 next pane, `⌘⌥↑/↓/←/→` for directional pane focus, `⌘⌥⇧F` to zoom / unzoom the
@@ -101,6 +101,18 @@ and a profile that sets launch-scoped environment variables runs as
 `env VAR=… claude`, whose first token is `env`. The slot stays claimable, so a
 later recognised command in the same tab still takes it over.
 
+While a pane has a detected agent, its titles do not change the icon: an agent's
+title is its own text, such as the conversation topic, not a command line. The
+tab takes the agent's icon when detection first sees the agent, so an agent
+started through an alias gets the right icon too. Only the focused pane of a tab
+can change the tab's icon. Without a detected agent, a program's title still
+counts as a command, so a title that starts with a known command name (for
+example `Codex thread`) sets that icon.
+
+In a tab with splits, focusing a pane with a detected agent gives the tab that
+agent's icon, unless a user or script icon is set. Focusing a pane without an
+agent does not change the icon: the next recognised command in that pane does.
+
 A tab with a pane whose foreground `ssh` reaches a remote host also shows a network glyph
 before its title, and the tooltip names the host. The pane itself shows `user@host` in its
 bottom-trailing corner for five seconds when the label appears or changes. Then only the
@@ -122,10 +134,12 @@ sequences:
   tab's activity indicator and task status. Task status *also* folds in detected
   agent activity (Working/Blocked, incl. background workflows) — see
   [agent-detection](agent-detection.md#worktree-running-indicator).
-- **Program status (OSC 7501)** — Prowl answers the support query, so programs
+- **Program status (OSC 7501)** — Prowl answers the support query (protocol
+  revision 0.4: `?` plus the states and kinds it accepts), so programs
   that speak the protocol (Claude Code 2.1.295+, Pi 1.1.0+, Oh My Pi 18.8.7+,
-  Codex 0.163.0+) report their state. Codex sends idle/working/blocked; the other
-  verified producers also send done/error. Reports without a support query are accepted. Prowl keeps one record tree per pane with the
+  Codex 0.163.0+, and recent Amp, Antigravity, Devin, Droid, and Grok Build)
+  report their state. Codex sends idle/working/blocked; the other verified
+  producers also send done. Reports without a support query are accepted. Prowl keeps one record tree per pane with the
   protocol's lifetime rules (a report replaces its record, `clear` removes a
   subtree, `app` is inherited, at most 256 records) and feeds the root record to
   agent detection — see
@@ -156,7 +170,7 @@ When a command finishes (via OSC 133), Prowl can:
 
 ## Font size
 
-- **Reset / Increase / Decrease** via the Terminal menu (Ghostty
+- **Reset / Increase / Decrease** via the View menu (Ghostty
   `reset_font_size` / `increase_font_size:1` / `decrease_font_size:1`; usually
   `⌘0` / `⌘+` / `⌘-`).
 - The chosen size is remembered (`terminalFontSize`) and applied across worktrees;
@@ -167,15 +181,42 @@ When a command finishes (via OSC 133), Prowl can:
 
 ## In-terminal search
 
-Terminal menu: **Find…** (`start_search`), **Find Next/Previous**
+Edit menu: **Find…** (`start_search`), **Find Next/Previous**
 (`search:next`/`search:previous`), **Hide Find Bar** (`end_search`), **Use
 Selection for Find** (`search_selection`). These are Ghostty-managed.
+
+**Find…** (⌘F by default) opens the find bar and puts keyboard focus in its search field.
+Press ⌘F again to select the current query. During input method composition, ⌘F preserves
+the marked text and selection. You can continue typing at the same position.
+The query stays while the find bar is open, also when the split layout or the Shelf view
+changes. Split zoom keeps focus in the search field.
 
 ## Scrollback, CJK, copy/paste
 
 Scrollback, wide/CJK character rendering, and copy/paste are handled by Ghostty
 with its defaults. Customize terminal behavior in the Ghostty config that Prowl
 uses (see [Ghostty config](#ghostty-config)).
+
+**Clipboard confirmations.** Prowl asks before a clipboard action that Ghostty
+holds for confirmation. The Ghostty config decides which actions these are:
+
+| Action | Config (default) | When Prowl asks |
+| --- | --- | --- |
+| Paste (⌘V, **Edit > Paste**) | `clipboard-paste-protection` (`true`), `clipboard-paste-bracketed-safe` (`true`) | The text contains a line break or carriage return and the program has not turned on bracketed paste, or the text contains the bracketed paste end sequence `ESC [ 2 0 1 ~` |
+| A program reads the clipboard (OSC 52, Kitty clipboard protocol) | `clipboard-read` (`ask`) | Every read, while the value is `ask` |
+| A program writes the clipboard (OSC 52, Kitty clipboard protocol) | `clipboard-write` (`allow`) | Every write, while the value is `ask` |
+
+The sheet shows the text that would be pasted, read, or written, with control
+characters shown as `\u{…}`, or the image for an image read. **Cancel** or
+**Deny** is the default button. For a Kitty clipboard request that carries a
+password, **Remember this choice for this session** with **Allow** lets later
+requests with that password in the same pane through without a question. A request from a pane that is not focused
+waits and rings that pane's bell; the sheet opens when you focus the pane. A
+pane has at most one waiting request: a newer request denies the older one,
+and closing the pane denies it. Set `clipboard-paste-protection = false` or
+`clipboard-read = allow` to turn the questions off. Text that Prowl or the
+`prowl` CLI sends to a pane does not go through the clipboard and is never
+held. Dropped text is not checked yet.
 
 **CJK font fallback.** When the active Ghostty config sets neither `font-family`
 nor `font-codepoint-map` (including its `config-file` includes, the active theme
@@ -197,6 +238,21 @@ The font follows the first CJK language in the system language list (a
 
 Set `font-family` or `font-codepoint-map` to take over; Prowl then adds nothing.
 
+**Links.** ⌘-click opens a link from terminal output: an OSC 8 hyperlink or text
+that matches a Ghostty `link` entry (by default, URLs). Any program can print
+such a link, so Prowl checks the target first:
+
+| Target | Result |
+|---|---|
+| `http`/`https` with a host, `mailto` with an address | Opens directly |
+| Local file or folder (`file://` or a plain path such as `~/notes.txt`) that exists and cannot run code | Opens directly |
+| Any other scheme (for example `vscode://`) | Opens after a confirmation that names the app |
+| Application bundles, scripts, executables, installer and shortcut files, missing files, remote `file` hosts, targets with invisible or line-breaking characters, values without a scheme | Blocked with an alert that offers **Copy Link** |
+
+Symlinks and Finder aliases are judged by the file they point to, and that file
+is what opens. A relative path is resolved against Prowl's own working
+directory, not the pane's, so it is usually blocked as missing.
+
 ## Ghostty config
 
 By default Prowl reads the same config files as the standalone Ghostty app
@@ -216,6 +272,33 @@ and a change of source applies to running terminals immediately.
 Prowl-only keys such as `prowl-split-divider-width` are read from the active
 source's file.
 
+**Environment variables.** The Ghostty `env` key (`env = NAME=value`, one line
+per variable) sets variables in every terminal that Prowl starts. It applies
+after the variables that Ghostty sets, so it can also override them.
+
+## Ghostty CLI and SSH integration
+
+The app bundle contains `Contents/MacOS/ghostty`, a link to the app executable.
+Under that name, the executable runs Ghostty CLI actions with the Ghostty
+version that Prowl embeds (`ghostty +version`, `+list-themes`, `+show-config`,
+`+ssh`, `+ssh-cache`, …) and exits; it never opens a window, and without an
+action it prints a hint and exits with status 1. Prowl panes set
+`GHOSTTY_BIN_DIR` to that folder, and the default `path` shell integration
+feature appends it to `PATH`, so `ghostty` resolves to it unless another
+`ghostty` comes earlier in `PATH`. To use it outside Prowl, link it from a
+folder in `PATH` (for example
+`ln -s /Applications/Prowl.app/Contents/MacOS/ghostty ~/.local/bin/ghostty`);
+it still finds the resources in the app bundle.
+
+This makes Ghostty's SSH features work in Prowl panes:
+`shell-integration-features = ssh-env,ssh-terminfo` wraps `ssh` in
+`ghostty +ssh`, which installs the `xterm-ghostty` terminfo on a remote host on
+the first connection and forwards `COLORTERM`, `TERM_PROGRAM`, and
+`TERM_PROGRAM_VERSION`. The install cache (`ghostty +ssh-cache`) is
+`$XDG_STATE_HOME/ghostty/ssh_cache` (default `~/.local/state/ghostty/`), the
+same file that Ghostty.app uses. Remote folders that Prowl opens over ssh run
+`/usr/bin/ssh` directly and do not use this wrapper.
+
 ## Color scheme
 
 The terminal theme automatically follows the macOS light/dark appearance. There's
@@ -223,12 +306,31 @@ no in-app Ghostty theme picker; change Ghostty colors via its config file.
 
 ## Layout persistence
 
-If `restoreTerminalLayoutOnLaunch` is enabled, Prowl saves the tab/split layout
-(which worktrees, tabs, split trees, titles, icons) and restores it on next
-launch. Notification bodies are not persisted. If a repository fails to load at
-launch (for example, its folder is gone), Prowl still restores the layout of the
-other repositories and applies the default view mode; the worktrees of the
-failed repository are skipped.
+`restoreTerminalLayout` is on by default (Settings → General → Terminal
+Layout). Prowl saves the tab/split layout (which worktrees, tabs, split trees,
+titles, icons, each pane's folder) and restores it on next launch. Restored panes
+start a new shell: running commands and agents do not start again, and a folder
+outside the worktree falls back to the worktree root. It saves when you quit and
+each time Prowl stops being the active app, so a crash loses only the changes made
+since you last switched away. Notification bodies are not persisted.
+
+Launch restores the layout from the cached repository list, before Git finishes
+listing the worktrees again, when that list holds every saved worktree and each
+local worktree folder still exists. Otherwise the restore waits for the fresh
+list. The window shows the sidebar and the detail area from launch. Until the
+repository list loads and the restore selects a worktree, the detail area shows a
+loading view, not the empty "Open Repository" state.
+
+If a saved worktree is gone at launch (it was removed outside Prowl, or its
+repository failed to load), Prowl skips it and restores the rest. The next save
+no longer holds the skipped worktree, so its layout does not return if the folder
+comes back later. If the saved layout names no available worktree, Prowl selects
+the last focused worktree, else the first available worktree or folder. A saved file that
+cannot be read is removed without a message. A saved layout that cannot be applied
+is reset, and Prowl shows a warning.
+
+When the default view is Canvas, launch focuses the selected tab of the saved
+worktree, so keyboard input goes to the highlighted card.
 
 ## Gotchas for agents
 

@@ -29,7 +29,7 @@ struct AppFeatureSettingsSelectionTests {
     await store.send(.settings(.setSelection(.repository(repository.id)))) {
       $0.settings.selection = .repository(repository.id)
       $0.settings.repositorySettings = RepositorySettingsFeature.State(
-        rootURL: repository.rootURL,
+        location: .local(repository.localURL!),
         repositoryID: repository.id,
         repositoryKind: repository.kind,
         settings: .default,
@@ -74,7 +74,7 @@ struct AppFeatureSettingsSelectionTests {
     await store.send(.settings(.setSelection(.repository(repository.id)))) {
       $0.settings.selection = .repository(repository.id)
       $0.settings.repositorySettings = RepositorySettingsFeature.State(
-        rootURL: repository.rootURL,
+        location: .local(repository.localURL!),
         repositoryID: repository.id,
         repositoryKind: .plain,
         settings: .default,
@@ -126,7 +126,7 @@ struct AppFeatureSettingsSelectionTests {
       await store.send(.settings(.setSelection(.repository(repository.id)))) {
         $0.settings.selection = .repository(repository.id)
         $0.settings.repositorySettings = RepositorySettingsFeature.State(
-          rootURL: repository.rootURL,
+          location: .local(repository.localURL!),
           repositoryID: repository.id,
           repositoryKind: repository.kind,
           settings: .default,
@@ -150,7 +150,7 @@ struct AppFeatureSettingsSelectionTests {
     )
     state.settings.selection = .repository(repository.id)
     state.settings.repositorySettings = RepositorySettingsFeature.State(
-      rootURL: repository.rootURL,
+      location: .local(repository.localURL!),
       repositoryKind: repository.kind,
       settings: .default,
       userSettings: .default
@@ -243,6 +243,27 @@ struct AppFeatureSettingsSelectionTests {
     await store.receive(\.settings.setSelection) {
       $0.settings.selection = .profiles
       $0.settings.agentProfiles = .init()
+    }
+    await store.finish()
+
+    #expect(shown.value)
+  }
+
+  @Test(.dependencies) func openRemoteMirrorSettingsSelectsRemoteMirror() async {
+    let shown = LockIsolated(false)
+    var state = AppFeature.State(settings: SettingsFeature.State())
+    state.settings.selection = .commandLineTool
+    let store = TestStore(initialState: state) {
+      AppFeature()
+    } withDependencies: {
+      $0.settingsWindowClient.show = {
+        shown.withValue { $0 = true }
+      }
+    }
+
+    await store.send(.openRemoteMirrorSettings)
+    await store.receive(\.settings.setSelection) {
+      $0.settings.selection = .remoteMirror
     }
     await store.finish()
 

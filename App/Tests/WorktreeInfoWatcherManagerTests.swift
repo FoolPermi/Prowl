@@ -1,4 +1,5 @@
 import Clocks
+import ConcurrencyExtras
 import Foundation
 import Testing
 
@@ -23,6 +24,94 @@ struct WorktreeInfoWatcherManagerTests {
     manager.handleCommand(.stop)
     await task.value
     try FileManager.default.removeItem(at: tempWorktree.tempRoot)
+  }
+
+  @Test func remoteWorktreesGetNoLocalMonitorsTimersOrEvents() async throws {
+    let clock = TestClock()
+    let localCalls = LockIsolated<[String]>([])
+    let remote = RemoteRepositoryFixtures.gitRepository()
+    let remoteWorktree = try #require(remote.worktrees.first)
+    let manager = WorktreeInfoWatcherManager(
+      focusedInterval: .milliseconds(80),
+      unfocusedInterval: .milliseconds(80),
+      lineChangePhaseOffset: { _, _ in .zero },
+      pullRequestPhaseOffset: { _, _ in .zero },
+      worktreeFileEventMonitorFactory: { _, _ in
+        localCalls.withValue { $0.append("files") }
+        return nil
+      },
+      worktreeHeadEventMonitorFactory: { _, _, _ in
+        localCalls.withValue { $0.append("head") }
+        return nil
+      },
+      worktreeRegistryMonitorFactory: { _, _ in
+        localCalls.withValue { $0.append("registry") }
+        return nil
+      },
+      remoteConfigMonitorFactory: { _, _ in
+        localCalls.withValue { $0.append("config") }
+        return nil
+      },
+      indexEntryCountProvider: { _ in
+        localCalls.withValue { $0.append("index") }
+        return nil
+      },
+      clock: clock
+    )
+    let (collector, task) = startCollecting(manager.eventStream())
+
+    manager.handleCommand(.setWorktrees([remoteWorktree]))
+    manager.handleCommand(.setSelectedWorktreeID(remoteWorktree.id))
+    manager.handleCommand(.setOpenedWorktreeIDs([remoteWorktree.id]))
+    manager.handleCommand(.refreshLineChanges)
+    await drainAsyncEvents(120)
+
+    #expect(localCalls.value.isEmpty)
+    // The batched refresh carries a remote repository's line counts (B3f); its pull
+    // requests follow the same cadence as a local repository's.
+    #expect(collector.filesChangedCount(worktreeID: remoteWorktree.id) == 0)
+    #expect(collector.pullRequestRefreshCount(repository: remote.location) >= 1)
+    let refreshesBefore = collector.pullRequestRefreshCount(repository: remote.location)
+
+    await clock.advance(by: .seconds(400))
+    await drainAsyncEvents(120)
+    #expect(localCalls.value.isEmpty)
+    #expect(collector.filesChangedCount(worktreeID: remoteWorktree.id) == 0)
+    #expect(collector.pullRequestRefreshCount(repository: remote.location) > refreshesBefore)
+
+    manager.handleCommand(.stop)
+    await task.value
+  }
+
+  /// A remote repository's pull requests count against the same request budget, so its
+  /// worktree slows the unfocused sweep as a local one does (docs-ai 084 B3f).
+  @Test func remoteWorktreesShareTheUnfocusedPullRequestBudget() async throws {
+    let clock = TestClock()
+    let tempRepository = try makeTempRepository(worktreeNames: ["sparrow"])
+    let remote = RemoteRepositoryFixtures.gitRepository()
+    let manager = WorktreeInfoWatcherManager(
+      focusedInterval: .seconds(3_600),
+      unfocusedInterval: .milliseconds(80),
+      unfocusedIntervalPerWorktree: .milliseconds(100),
+      clock: clock
+    )
+    let (collector, task) = startCollecting(manager.eventStream())
+
+    manager.handleCommand(.setWorktrees(tempRepository.worktrees + remote.worktrees))
+    await drainAsyncEvents(120)
+    #expect(collector.pullRequestRefreshCount(repositoryRootURL: tempRepository.tempRoot) == 1)
+
+    // Two tracked worktrees at 100 ms each: the sweep runs every 200 ms.
+    await clock.advance(by: .milliseconds(100))
+    await drainAsyncEvents(120)
+    #expect(collector.pullRequestRefreshCount(repositoryRootURL: tempRepository.tempRoot) == 1)
+    await clock.advance(by: .milliseconds(100))
+    await drainAsyncEvents(120)
+    #expect(collector.pullRequestRefreshCount(repositoryRootURL: tempRepository.tempRoot) == 2)
+
+    manager.handleCommand(.stop)
+    await task.value
+    try FileManager.default.removeItem(at: tempRepository.tempRoot)
   }
 
   @Test func worktreesAddedAfterInitialLoadRefreshLineChangesOnce() async throws {
@@ -71,8 +160,8 @@ struct WorktreeInfoWatcherManagerTests {
       id: tempWorktree.worktree.id,
       name: "eagle-duplicate",
       detail: "duplicate",
-      workingDirectory: tempWorktree.worktree.workingDirectory,
-      repositoryRootURL: tempWorktree.worktree.repositoryRootURL
+      workingDirectory: tempWorktree.worktree.localURL!,
+      repositoryRootURL: tempWorktree.worktree.repositoryLocalURL!
     )
     let manager = WorktreeInfoWatcherManager(
       focusedInterval: .seconds(3_600),
@@ -341,11 +430,11 @@ struct WorktreeInfoWatcherManagerTests {
       unfocusedInterval: .milliseconds(80),
       unfocusedIntervalPerWorktree: .zero,
       lineChangePhaseOffset: { _, _ in .zero },
-      pullRequestPhaseOffset: { repositoryRootURL, _ in
-        switch repositoryRootURL {
-        case firstRepository.tempRoot:
+      pullRequestPhaseOffset: { repository, _ in
+        switch repository {
+        case .local(firstRepository.tempRoot):
           return .milliseconds(10)
-        case secondRepository.tempRoot:
+        case .local(secondRepository.tempRoot):
           return .milliseconds(40)
         default:
           return .zero
@@ -652,6 +741,7 @@ struct WorktreeInfoWatcherManagerTests {
     await drainAsyncEvents(120)
     #expect(collector.filesChangedCount(worktreeID: worktree.id) == 1)
 
+    manager.handleCommand(.refreshLineChanges)
     let monitor = try #require(monitorStore.monitor(for: worktree.id))
     monitor.emit()
 
@@ -790,6 +880,192 @@ struct WorktreeInfoWatcherManagerTests {
     manager.handleCommand(.stop)
     await task.value
     try FileManager.default.removeItem(at: tempRepository.tempRoot)
+  }
+
+  @Test func refreshLineChangesUpdatesHeadAndFileEventTiming() async throws {
+    let clock = TestClock()
+    let tempRepository = try makeTempRepository(worktreeNames: ["sparrow"])
+    defer { try? FileManager.default.removeItem(at: tempRepository.tempRoot) }
+    let worktree = try #require(tempRepository.worktrees.first)
+    let root = tempRepository.tempRoot.standardizedFileURL
+    let fileMonitorStore = TestWorktreeFileEventMonitorStore()
+    let headMonitorStore = TestWorktreeHeadEventMonitorStore()
+    let count = LockIsolated<Int?>(4_999)
+    let reads = LockIsolated(0)
+    let manager = WorktreeInfoWatcherManager(
+      focusedInterval: .seconds(3_600),
+      unfocusedInterval: .seconds(3_600),
+      lineChangesSafetyRefreshInterval: .seconds(3_600),
+      // The foreground refresh must not fire while a test waits for the reread.
+      lineChangePhaseOffset: { _, interval in interval },
+      worktreeFileEventMonitorFactory: fileMonitorStore.makeMonitor,
+      worktreeHeadEventMonitorFactory: headMonitorStore.makeMonitor,
+      indexEntryCountProvider: { _ in
+        reads.withValue { $0 += 1 }
+        return count.value
+      },
+      clock: clock
+    )
+    let (collector, task) = startCollecting(manager.eventStream())
+    manager.handleCommand(.setPullRequestTrackingEnabled(false))
+    manager.handleCommand(.setWorktrees([worktree]))
+    manager.handleCommand(.setOpenedWorktreeIDs([worktree.id]))
+    await drainAsyncEvents(120)
+    let fileMonitor = try #require(fileMonitorStore.monitor(for: worktree.id))
+    let headMonitor = try #require(headMonitorStore.monitor(for: worktree.id))
+    let refreshes: [(Int?, WorktreeInfoWatcherManager.LineChangesTiming)] = [
+      (5_000, .medium),
+      (20_000, .large),
+      (nil, .large),
+      (4_999, .small),
+    ]
+    var expectedEvents = 1
+    #expect(collector.filesChangedCount(worktreeID: worktree.id) == expectedEvents)
+
+    for (entryCount, timing) in refreshes {
+      count.withValue { $0 = entryCount }
+      let readsBefore = reads.value
+      manager.handleCommand(.refreshLineChanges)
+      await waitUntil { reads.value > readsBefore && manager.repositoryLineChangesTimings[root] == timing }
+      await drainAsyncEvents(120)
+      fileMonitor.emit()
+      await clock.advance(by: timing.eventDebounce - .milliseconds(1))
+      await drainAsyncEvents(120)
+      #expect(collector.filesChangedCount(worktreeID: worktree.id) == expectedEvents)
+      await clock.advance(by: .milliseconds(1))
+      await drainAsyncEvents(120)
+      expectedEvents += 1
+      #expect(collector.filesChangedCount(worktreeID: worktree.id) == expectedEvents)
+
+      headMonitor.emit(.write)
+      await clock.advance(by: timing.filesChangedDebounce - .milliseconds(1))
+      await drainAsyncEvents(120)
+      #expect(collector.filesChangedCount(worktreeID: worktree.id) == expectedEvents)
+      await clock.advance(by: .milliseconds(1))
+      await drainAsyncEvents(120)
+      expectedEvents += 1
+      #expect(collector.filesChangedCount(worktreeID: worktree.id) == expectedEvents)
+    }
+
+    manager.handleCommand(.stop)
+    await task.value
+  }
+
+  @Test func refreshLineChangesRereadsOnlyCurrentLocalRoots() async throws {
+    let first = try makeTempRepository(worktreeNames: ["sparrow", "swift"])
+    let second = try makeTempRepository(worktreeNames: ["finch"])
+    defer {
+      try? FileManager.default.removeItem(at: first.tempRoot)
+      try? FileManager.default.removeItem(at: second.tempRoot)
+    }
+    let remote = RemoteRepositoryFixtures.gitRepository()
+    let reads = LockIsolated<[URL]>([])
+    let manager = WorktreeInfoWatcherManager(
+      indexEntryCountProvider: { root in
+        reads.withValue { $0.append(root) }
+        return 4_999
+      }, clock: TestClock()
+    )
+    defer { manager.handleCommand(.stop) }
+    manager.handleCommand(.setPullRequestTrackingEnabled(false))
+    let worktrees = first.worktrees + second.worktrees + remote.worktrees
+    let roots = Set([first.tempRoot, second.tempRoot].map(\.standardizedFileURL))
+    manager.handleCommand(.setWorktrees(worktrees))
+    #expect(reads.value.count == 2)
+    #expect(Set(reads.value) == roots)
+    reads.withValue { $0.removeAll() }
+
+    manager.handleCommand(.setWorktrees(worktrees))
+    #expect(reads.value.isEmpty)
+    manager.handleCommand(.refreshLineChanges)
+    await waitUntil { reads.value.count == 2 }
+    #expect(Set(reads.value) == roots)
+    reads.withValue { $0.removeAll() }
+
+    manager.handleCommand(.setWorktrees(second.worktrees + remote.worktrees))
+    manager.handleCommand(.refreshLineChanges)
+    await waitUntil { !reads.value.isEmpty }
+    #expect(reads.value == [second.tempRoot.standardizedFileURL])
+    reads.withValue { $0.removeAll() }
+
+    manager.handleCommand(.setWorktrees(Array(remote.worktrees)))
+    manager.handleCommand(.refreshLineChanges)
+    #expect(reads.value.isEmpty)
+    manager.handleCommand(.setWorktrees(first.worktrees))
+    #expect(reads.value == [first.tempRoot.standardizedFileURL])
+  }
+
+  @Test func refreshLineChangesReadsIndexOffTheMainThread() async throws {
+    let tempRepository = try makeTempRepository(worktreeNames: ["sparrow"])
+    defer { try? FileManager.default.removeItem(at: tempRepository.tempRoot) }
+    let root = tempRepository.tempRoot.standardizedFileURL
+    let suspendsRead = LockIsolated(false)
+    let readOnMainThread = LockIsolated<Bool?>(nil)
+    let gate = DispatchSemaphore(value: 0)
+    let manager = WorktreeInfoWatcherManager(
+      indexEntryCountProvider: { _ in
+        guard suspendsRead.value else { return 4_999 }
+        readOnMainThread.setValue(Thread.isMainThread)
+        // Blocking the main thread would hang the test instead of failing it.
+        if !Thread.isMainThread {
+          gate.wait()
+        }
+        return 20_000
+      }, clock: TestClock()
+    )
+    defer { manager.handleCommand(.stop) }
+    manager.handleCommand(.setPullRequestTrackingEnabled(false))
+    manager.handleCommand(.setWorktrees(tempRepository.worktrees))
+    #expect(manager.repositoryLineChangesTimings[root] == .small)
+
+    suspendsRead.setValue(true)
+    manager.handleCommand(.refreshLineChanges)
+    #expect(manager.repositoryLineChangesTimings[root] == .small)
+    await waitUntil { readOnMainThread.value != nil }
+    #expect(readOnMainThread.value == false)
+    #expect(manager.repositoryLineChangesTimings[root] == .small)
+
+    gate.signal()
+    await waitUntil { manager.repositoryLineChangesTimings[root] == .large }
+  }
+
+  @Test func refreshLineChangesIgnoresRootsRemovedDuringRead() async throws {
+    let first = try makeTempRepository(worktreeNames: ["sparrow"])
+    let second = try makeTempRepository(worktreeNames: ["finch"])
+    defer {
+      try? FileManager.default.removeItem(at: first.tempRoot)
+      try? FileManager.default.removeItem(at: second.tempRoot)
+    }
+    let firstRoot = first.tempRoot.standardizedFileURL
+    let secondRoot = second.tempRoot.standardizedFileURL
+    let suspendsRead = LockIsolated(false)
+    let suspendedReads = LockIsolated(0)
+    let gate = DispatchSemaphore(value: 0)
+    let manager = WorktreeInfoWatcherManager(
+      indexEntryCountProvider: { _ in
+        guard suspendsRead.value, !Thread.isMainThread else { return 4_999 }
+        suspendedReads.withValue { $0 += 1 }
+        gate.wait()
+        return 20_000
+      }, clock: TestClock()
+    )
+    defer { manager.handleCommand(.stop) }
+    manager.handleCommand(.setPullRequestTrackingEnabled(false))
+    manager.handleCommand(.setWorktrees(first.worktrees + second.worktrees))
+    #expect(manager.repositoryLineChangesTimings[firstRoot] == .small)
+    #expect(manager.repositoryLineChangesTimings[secondRoot] == .small)
+
+    suspendsRead.setValue(true)
+    manager.handleCommand(.refreshLineChanges)
+    await waitUntil { suspendedReads.value == 1 }
+    manager.handleCommand(.setWorktrees(second.worktrees))
+    #expect(manager.repositoryLineChangesTimings[firstRoot] == nil)
+
+    gate.signal()
+    await waitUntil { suspendedReads.value == 2 }
+    gate.signal()
+    await waitUntil { manager.repositoryLineChangesTimings[secondRoot] == .large }
+    #expect(manager.repositoryLineChangesTimings[firstRoot] == nil)
   }
 
   @Test func canceledSelectionCooldownDoesNotClearReplacementCooldown() async throws {
@@ -941,9 +1217,17 @@ final class EventCollector {
     }
   }
 
+  func pullRequestRefreshCount(repository expected: RepositoryLocation) -> Int {
+    events.reduce(into: 0) { result, event in
+      if case .repositoryPullRequestRefresh(let repository, _) = event, repository == expected {
+        result += 1
+      }
+    }
+  }
+
   func pullRequestRefreshCount(repositoryRootURL: URL) -> Int {
     events.reduce(into: 0) { result, event in
-      if case .repositoryPullRequestRefresh(let rootURL, _) = event, rootURL == repositoryRootURL {
+      if case .repositoryPullRequestRefresh(let repository, _) = event, repository.localURL == repositoryRootURL {
         result += 1
       }
     }
@@ -952,8 +1236,8 @@ final class EventCollector {
   func repositoryWorktreesChangedCount(repositoryRootURL: URL) -> Int {
     let expectedURL = repositoryRootURL.standardizedFileURL
     return events.reduce(into: 0) { result, event in
-      if case .repositoryWorktreesChanged(let rootURL) = event,
-        rootURL.standardizedFileURL == expectedURL
+      if case .repositoryWorktreesChanged(let repository) = event,
+        repository.localURL?.standardizedFileURL == expectedURL
       {
         result += 1
       }
@@ -963,8 +1247,8 @@ final class EventCollector {
   func repositoryRemoteConfigurationChangedCount(repositoryRootURL: URL) -> Int {
     let expectedURL = repositoryRootURL.standardizedFileURL
     return events.reduce(into: 0) { result, event in
-      if case .repositoryRemoteConfigurationChanged(let rootURL) = event,
-        rootURL.standardizedFileURL == expectedURL
+      if case .repositoryRemoteConfigurationChanged(let repository) = event,
+        repository.localURL?.standardizedFileURL == expectedURL
       {
         result += 1
       }

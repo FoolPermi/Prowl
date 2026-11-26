@@ -75,16 +75,40 @@ public struct DispatchCompleteInput: Codable, Sendable {
 /// already runs in an existing pane. The prompt reaches the runtime through the pane's
 /// input path as one bracketed paste followed by Enter, so newlines and tabs survive but
 /// every other control character would be stripped or reinterpreted before delivery.
+/// What a delivery does when the agent's input box already holds a draft (docs-ai 090).
+public enum AgentDraftPolicy: String, Codable, Sendable, CaseIterable {
+  /// Refuse with `DISPATCH_TARGET_BUSY` and the draft in `error.details.input`.
+  case refuse
+  /// Clear the draft the agent's own way (Claude stashes it with ⌃S, Codex kills the lines with
+  /// ⌃U), verify the box is empty, then deliver. Refused when the agent has no verified way.
+  case replace
+  /// Remove the draft so that it does not come back (Claude: ⌃E then ⌃U on a draft of one row,
+  /// instead of the stash that returns after the message; Codex: ⌃U), verify the box is empty,
+  /// then deliver. For a caller that already took the draft's text, such as a mirror that
+  /// merged it into the message. Refused when the agent has no verified way for this draft.
+  case discard
+}
+
 public struct DispatchInput: Codable, Sendable, Equatable {
   public static let maximumPromptUTF8ByteCount = CreateLaunchInput.maximumPromptUTF8ByteCount
 
   public let pane: String
   public let prompt: String
+  /// Nil means `refuse`.
+  public let onDraft: AgentDraftPolicy?
 
-  public init(pane: String, prompt: String) {
+  enum CodingKeys: String, CodingKey {
+    case pane, prompt
+    case onDraft = "on_draft"
+  }
+
+  public init(pane: String, prompt: String, onDraft: AgentDraftPolicy? = nil) {
     self.pane = pane
     self.prompt = prompt
+    self.onDraft = onDraft
   }
+
+  public var draftPolicy: AgentDraftPolicy { onDraft ?? .refuse }
 
   public var validationErrorMessage: String? {
     guard !pane.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -486,10 +510,35 @@ public struct CreateLaunchInput: Codable, Sendable, Equatable {
 
   public let profile: String
   public let prompt: String?
+  /// A person's kickoff, not automation: the prompt goes in as typed, with no dispatch receipt
+  /// and no completion protocol. Only the Remote Mirror Host sets it; the CLI has no flag.
+  public let interactive: Bool
 
-  public init(profile: String, prompt: String? = nil) {
+  enum CodingKeys: String, CodingKey {
+    case profile
+    case prompt
+    case interactive
+  }
+
+  public init(profile: String, prompt: String? = nil, interactive: Bool = false) {
     self.profile = profile
     self.prompt = prompt
+    self.interactive = interactive
+  }
+
+  public init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    profile = try container.decode(String.self, forKey: .profile)
+    prompt = try container.decodeIfPresent(String.self, forKey: .prompt)
+    interactive = try container.decodeIfPresent(Bool.self, forKey: .interactive) ?? false
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(profile, forKey: .profile)
+    try container.encodeIfPresent(prompt, forKey: .prompt)
+    // Absent unless set, so a CLI request encodes as it did before.
+    if interactive { try container.encode(true, forKey: .interactive) }
   }
 }
 

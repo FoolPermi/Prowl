@@ -1,16 +1,32 @@
 import AppKit
 import ComposableArchitecture
-import Sharing
 import SwiftUI
 
-struct RepositorySectionView: View {
+/// `SidebarListView` evaluates its body again on each selection change and wraps each section
+/// in `.equatable()`, so only the sections whose rows change evaluate their body again. For
+/// that, the parent resolves the selection, the expansion, and the shared settings, and this
+/// body must not read `selection` or `sidebarSelectedWorktreeIDs` from the store. `==`
+/// compares every input that the body reads, except the store and the actions: those read the
+/// current state when they run. The section takes no `Binding`: SwiftUI evaluates a view
+/// again whenever its parent passes a binding, whatever `==` returns.
+struct RepositorySectionView: View, @MainActor Equatable {
   private static let debugHeaderLayers = false
   let repository: Repository
   let hasTopSpacing: Bool
   let isDragActive: Bool
-  let hotkeyRows: [WorktreeRowModel]
+  let isExpanded: Bool
+  /// The header row is the selection: a folder, or a workspace without a selected child.
+  let isSelected: Bool
+  /// The selected child of this workspace, nil when the selection is elsewhere.
+  let selectedWorkspaceChildID: String?
+  let appearance: RepositoryAppearance
+  let remoteHost: RemoteProjectHostSummary?
+  let hotkeyRowIDs: [Worktree.ID]
+  /// The selected worktrees of this repository.
   let selectedWorktreeIDs: Set<Worktree.ID>
-  @Binding var expandedRepoIDs: Set<Repository.ID>
+  /// All selected worktrees when more than one is selected, else empty.
+  let multiSelectedWorktreeIDs: Set<Worktree.ID>
+  let onToggleExpanded: () -> Void
   @Bindable var store: StoreOf<RepositoriesFeature>
   let terminalManager: WorktreeTerminalManager
   let onRepositorySelected: () -> Void
@@ -18,32 +34,37 @@ struct RepositorySectionView: View {
   @Environment(\.resolvedKeybindings) private var resolvedKeybindings
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isHovering = false
-  @Shared(.repositoryAppearances) private var repositoryAppearances
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.repository == rhs.repository
+      && lhs.hasTopSpacing == rhs.hasTopSpacing
+      && lhs.isDragActive == rhs.isDragActive
+      && lhs.isExpanded == rhs.isExpanded
+      && lhs.isSelected == rhs.isSelected
+      && lhs.selectedWorkspaceChildID == rhs.selectedWorkspaceChildID
+      && lhs.appearance == rhs.appearance
+      && lhs.remoteHost == rhs.remoteHost
+      && lhs.hotkeyRowIDs == rhs.hotkeyRowIDs
+      && lhs.selectedWorktreeIDs == rhs.selectedWorktreeIDs
+      && lhs.multiSelectedWorktreeIDs == rhs.multiSelectedWorktreeIDs
+      && lhs.terminalManager === rhs.terminalManager
+  }
 
   var body: some View {
     let state = store.state
-    let isExpanded = expandedRepoIDs.contains(repository.id)
     // Workspaces are `.plain` (no git worktrees) but still expand to reveal
     // their child repository rows, so they get the chevron even though
     // `supportsWorktrees` is false. Worktree-creation affordances stay gated on
     // `supportsWorktrees` so a workspace never offers "New Worktree".
     let isExpandable = repository.capabilities.supportsWorktrees || repository.isWorkspace
     let isRemovingRepository = state.isRemovingRepository(repository)
-    let isSelected = state.selection == .repository(repository.id) && state.selectedWorkspaceChildID == nil
     let openRepoSettings = {
       _ = store.send(.repositoryManagement(.openRepositorySettings(repository.id)))
     }
     let toggleExpanded = {
       guard !isRemovingRepository else { return }
-      withAnimation(.easeOut(duration: 0.2)) {
-        if isExpanded {
-          expandedRepoIDs.remove(repository.id)
-        } else {
-          expandedRepoIDs.insert(repository.id)
-        }
-      }
+      onToggleExpanded()
     }
-    let appearance = repositoryAppearances[repository.id] ?? .empty
     let header = HStack {
       // Inner HStack groups the name row and the tab-count badge so they
       // share the leading-aligned region of the outer header. Crucially
@@ -57,12 +78,13 @@ struct RepositorySectionView: View {
           isRemoving: isRemovingRepository,
           icon: appearance.icon ?? (repository.isWorkspace ? .sfSymbol("folder") : nil),
           iconTint: appearance.color?.color ?? .accentColor,
-          repositoryRootURL: repository.rootURL,
+          repositoryRootURL: repository.localURL,
           nameTooltip: repository.capabilities.supportsWorktrees
             ? (isExpanded ? String(localized: "Collapse") : String(localized: "Expand"))
             : (repository.isWorkspace
               ? String(localized: "Open terminal in workspace")
-              : String(localized: "Open terminal in folder"))
+              : String(localized: "Open terminal in folder")),
+          remoteHost: remoteHost
         )
         // Expanded git repos move the count into the worktree rows, so the
         // header stays quiet. Workspaces keep the header badge even when
@@ -73,6 +95,13 @@ struct RepositorySectionView: View {
             repository: repository,
             terminalManager: terminalManager
           )
+        }
+        if let hostStatus = state.remoteHostStatus(for: repository.id) {
+          RemoteHostStatusBadge(status: hostStatus) {
+            if case .needsRebind(let hostProfileID) = hostStatus {
+              store.send(.remoteHostRebindRequested(hostProfileID))
+            }
+          }
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -245,8 +274,8 @@ struct RepositorySectionView: View {
         if repository.isWorkspace {
           WorkspaceChildRowsView(
             rows: state.workspaceChildRows(in: repository),
-            selectedID: state.selection == .repository(repository.id)
-              ? state.selectedWorkspaceChildID : nil,
+            showsChangeCounts: state.showSidebarChangeCounts,
+            selectedID: selectedWorkspaceChildID,
             onSelect: { childID in
               store.send(.openWorkspaceChild(childID))
             },
@@ -268,8 +297,9 @@ struct RepositorySectionView: View {
           WorktreeRowsView(
             repository: repository,
             isExpanded: isExpanded,
-            hotkeyRows: hotkeyRows,
+            hotkeyRowIDs: hotkeyRowIDs,
             selectedWorktreeIDs: selectedWorktreeIDs,
+            multiSelectedWorktreeIDs: multiSelectedWorktreeIDs,
             store: store,
             terminalManager: terminalManager
           )
@@ -303,11 +333,16 @@ struct RepositorySectionView: View {
     } else {
       Button("Copy Path") {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(repository.rootURL.path, forType: .string)
+        NSPasteboard.general.setString(repository.location.displayPath, forType: .string)
       }
+      // Finder shows folders on this Mac only (docs-ai 084 A4b).
+      let finderReason = repository.availability(of: .finder).unavailableReason?.message
       Button("Reveal in Finder") {
-        NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: repository.rootURL.path)
+        guard let rootURL = repository.localURL else { return }
+        NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: rootURL.path)
       }
+      .disabled(finderReason != nil)
+      .help(finderReason ?? String(localized: "Reveal this folder in Finder"))
     }
     Divider()
     if repository.isWorkspace {
@@ -322,11 +357,43 @@ struct RepositorySectionView: View {
     }
     .help("Repo Settings")
     Divider()
+    groupMenuItems
+      .disabled(isRemovingRepository)
+    Divider()
     Button("Remove Repository") {
       store.send(.repositoryManagement(.requestRemoveRepository(repository.id)))
     }
     .help("Remove repository")
     .disabled(isRemovingRepository)
+  }
+
+  /// Sidebar group membership (docs-ai 086).
+  @ViewBuilder
+  private var groupMenuItems: some View {
+    let layout = store.sidebarLayout
+    let currentGroupID = layout.groupID(containing: repository.id)
+    let otherGroups = layout.groups.filter { $0.id != currentGroupID }
+    Button("New Group…") {
+      store.send(.sidebarGroups(.newGroupRequested(containing: repository.id)))
+    }
+    .help("Put this repository into a new group")
+    if !otherGroups.isEmpty {
+      Menu("Move to Group") {
+        ForEach(otherGroups) { group in
+          Button(group.title) {
+            store.send(.sidebarGroups(.moveRepositoryToGroup(repository.id, group.id)))
+          }
+          .help("Move this repository to the end of \(group.title)")
+        }
+      }
+      .help("Move this repository to another group")
+    }
+    if currentGroupID != nil {
+      Button("Remove from Group") {
+        store.send(.sidebarGroups(.removeRepositoryFromGroup(repository.id)))
+      }
+      .help("Move this repository out of its group")
+    }
   }
 
   private var headerCellHeight: CGFloat {

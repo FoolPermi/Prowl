@@ -31,6 +31,7 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
   var dimUnfocusedSplits: Bool
   var autoShowActiveAgentsPanel: Bool
   var showActiveAgentTabTitles: Bool
+  var showActiveAgentNames: Bool
   var showActiveAgentStatusInShelf: Bool
   var agentIslandOnlyShowWithAgents: Bool
   var agentIslandEnabled: Bool
@@ -48,10 +49,19 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
   var externalDiffToolID: String = ExternalDiffTool.builtIn.settingsID
   var externalDiffCustomCommand: String = ""
   var detectRepositoryIconsAutomatically: Bool = true
+  /// Whether sidebar rows show their `+N -N` change counts.
+  var showSidebarChangeCounts: Bool = true
+  /// How the Active Agents panel orders its rows (docs-ai 092).
+  var activeAgentsSortOrder: ActiveAgentsSortOrder = .startTime
   /// A Ghostty config file used instead of Ghostty's default files; `nil` shares Ghostty's config.
   var ghosttyConfigPath: String?
   /// Whether Prowl may open its own SSH connection to detect remote agents (docs-ai 082).
   var remoteAgentDetection: RemoteAgentDetectionConsent = .undecided
+  /// The alpha switch of Remote Mirror (docs-ai 091). While it is off, the Mirror UI is hidden
+  /// and the listener cannot start.
+  var remoteMirrorEnabled: Bool = false
+  /// Start the Mirror listener when the app opens. It has an effect only while the switch is on.
+  var remoteMirrorStartsHostOnLaunch: Bool = false
 
   static let `default` = GlobalSettings(
     appearanceMode: .dark,
@@ -77,7 +87,7 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
     copyIgnoredOnWorktreeCreate: false,
     copyUntrackedOnWorktreeCreate: false,
     pullRequestMergeStrategy: .merge,
-    restoreTerminalLayoutOnLaunch: false,
+    restoreTerminalLayoutOnLaunch: true,
     archivedAutoDeletePeriod: nil,
     terminalFontSize: nil,
     keybindingUserOverrides: .empty,
@@ -86,6 +96,7 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
     dimUnfocusedSplits: true,
     autoShowActiveAgentsPanel: false,
     showActiveAgentTabTitles: false,
+    showActiveAgentNames: true,
     showActiveAgentStatusInShelf: true,
     agentIslandEnabled: false,
     agentIslandDisplayPreference: .automatic,
@@ -125,7 +136,7 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
     copyIgnoredOnWorktreeCreate: Bool = false,
     copyUntrackedOnWorktreeCreate: Bool = false,
     pullRequestMergeStrategy: PullRequestMergeStrategy = .merge,
-    restoreTerminalLayoutOnLaunch: Bool = false,
+    restoreTerminalLayoutOnLaunch: Bool = true,
     archivedAutoDeletePeriod: AutoDeletePeriod? = nil,
     terminalFontSize: Float32? = nil,
     keybindingUserOverrides: KeybindingUserOverrideStore = .empty,
@@ -134,6 +145,7 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
     dimUnfocusedSplits: Bool = true,
     autoShowActiveAgentsPanel: Bool = false,
     showActiveAgentTabTitles: Bool = false,
+    showActiveAgentNames: Bool = true,
     showActiveAgentStatusInShelf: Bool = true,
     agentIslandOnlyShowWithAgents: Bool = false,
     agentIslandEnabled: Bool = false,
@@ -181,6 +193,7 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
     self.dimUnfocusedSplits = dimUnfocusedSplits
     self.autoShowActiveAgentsPanel = autoShowActiveAgentsPanel
     self.showActiveAgentTabTitles = showActiveAgentTabTitles
+    self.showActiveAgentNames = showActiveAgentNames
     self.showActiveAgentStatusInShelf = showActiveAgentStatusInShelf
     self.agentIslandOnlyShowWithAgents = agentIslandOnlyShowWithAgents
     self.agentIslandEnabled = agentIslandEnabled
@@ -231,6 +244,7 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
     try container.encode(dimUnfocusedSplits, forKey: .dimUnfocusedSplits)
     try container.encode(autoShowActiveAgentsPanel, forKey: .autoShowActiveAgentsPanel)
     try container.encode(showActiveAgentTabTitles, forKey: .showActiveAgentTabTitles)
+    try container.encode(showActiveAgentNames, forKey: .showActiveAgentNames)
     try container.encode(showActiveAgentStatusInShelf, forKey: .showActiveAgentStatusInShelf)
     try container.encode(agentIslandOnlyShowWithAgents, forKey: .agentIslandOnlyShowWithAgents)
     try container.encode(agentIslandEnabled, forKey: .agentIslandEnabled)
@@ -248,8 +262,12 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
     try container.encode(externalDiffToolID, forKey: .externalDiffToolID)
     try container.encode(externalDiffCustomCommand, forKey: .externalDiffCustomCommand)
     try container.encode(detectRepositoryIconsAutomatically, forKey: .detectRepositoryIconsAutomatically)
+    try container.encode(showSidebarChangeCounts, forKey: .showSidebarChangeCounts)
+    try container.encode(activeAgentsSortOrder, forKey: .activeAgentsSortOrder)
     try container.encodeIfPresent(ghosttyConfigPath, forKey: .ghosttyConfigPath)
     try container.encode(remoteAgentDetection, forKey: .remoteAgentDetection)
+    try container.encode(remoteMirrorEnabled, forKey: .remoteMirrorEnabled)
+    try container.encode(remoteMirrorStartsHostOnLaunch, forKey: .remoteMirrorStartsHostOnLaunch)
   }
 
   private enum CodingKeys: String, CodingKey {
@@ -276,7 +294,9 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
     case copyIgnoredOnWorktreeCreate
     case copyUntrackedOnWorktreeCreate
     case pullRequestMergeStrategy
-    case restoreTerminalLayoutOnLaunch
+    // A new key turns this on once for every file that stored the old `restoreTerminalLayoutOnLaunch`,
+    // because that key stored `false` for anyone who kept the old default.
+    case restoreTerminalLayoutOnLaunch = "restoreTerminalLayout"
     case archivedAutoDeletePeriod
     case terminalFontSize
     case keybindingUserOverrides
@@ -285,6 +305,7 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
     case dimUnfocusedSplits
     case autoShowActiveAgentsPanel
     case showActiveAgentTabTitles
+    case showActiveAgentNames
     case showActiveAgentStatusInShelf
     case agentIslandOnlyShowWithAgents
     case agentIslandEnabled
@@ -302,8 +323,12 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
     case externalDiffToolID
     case externalDiffCustomCommand
     case detectRepositoryIconsAutomatically
+    case showSidebarChangeCounts
+    case activeAgentsSortOrder
     case ghosttyConfigPath
     case remoteAgentDetection
+    case remoteMirrorEnabled
+    case remoteMirrorStartsHostOnLaunch
     // Legacy keys for migration
     case automaticallyArchiveMergedWorktrees
     case notificationSoundEnabled
@@ -388,9 +413,8 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
     autoShowActiveAgentsPanel =
       try container.decodeIfPresent(Bool.self, forKey: .autoShowActiveAgentsPanel)
       ?? Self.default.autoShowActiveAgentsPanel
-    showActiveAgentTabTitles =
-      try container.decodeIfPresent(Bool.self, forKey: .showActiveAgentTabTitles)
-      ?? Self.default.showActiveAgentTabTitles
+    (showActiveAgentTabTitles, showActiveAgentNames) = try Self.decodeActiveAgentRowSettings(from: container)
+    activeAgentsSortOrder = try Self.decodeActiveAgentsSortOrder(from: container)
     showActiveAgentStatusInShelf =
       try container.decodeIfPresent(Bool.self, forKey: .showActiveAgentStatusInShelf)
       ?? Self.default.showActiveAgentStatusInShelf
@@ -401,10 +425,12 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
     (windowTintMode, windowTintCustomColor) = try Self.decodeWindowTint(from: container)
     (shelfSpineTintFallback, shelfSpineTintFollowsRepositoryColor) = try Self.decodeShelfSpineTint(from: container)
     (externalDiffToolID, externalDiffCustomCommand) = try Self.decodeExternalDiffSettings(from: container)
-    detectRepositoryIconsAutomatically =
-      try container.decodeIfPresent(Bool.self, forKey: .detectRepositoryIconsAutomatically)
-      ?? true
+    (detectRepositoryIconsAutomatically, showSidebarChangeCounts) = try Self.decodeSidebarDisplaySettings(
+      from: container)
     remoteAgentDetection = try Self.decodeRemoteAgentDetection(from: container)
+    remoteMirrorEnabled = try container.decodeIfPresent(Bool.self, forKey: .remoteMirrorEnabled) ?? false
+    remoteMirrorStartsHostOnLaunch =
+      try container.decodeIfPresent(Bool.self, forKey: .remoteMirrorStartsHostOnLaunch) ?? false
     let toolbarAndDock = try Self.decodeToolbarAndDockSettings(from: container)
     showRunButtonInToolbar = toolbarAndDock.showRunButtonInToolbar
     showDefaultEditorInToolbar = toolbarAndDock.showDefaultEditorInToolbar
@@ -418,6 +444,26 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
   ) throws -> RemoteAgentDetectionConsent {
     try container.decodeIfPresent(String.self, forKey: .remoteAgentDetection)
       .flatMap(RemoteAgentDetectionConsent.init(rawValue:)) ?? .undecided
+  }
+
+  private static func decodeActiveAgentRowSettings(
+    from container: KeyedDecodingContainer<CodingKeys>
+  ) throws -> (tabTitles: Bool, agentNames: Bool) {
+    let tabTitles =
+      try container.decodeIfPresent(Bool.self, forKey: .showActiveAgentTabTitles)
+      ?? Self.default.showActiveAgentTabTitles
+    let agentNames =
+      try container.decodeIfPresent(Bool.self, forKey: .showActiveAgentNames)
+      ?? Self.default.showActiveAgentNames
+    return (tabTitles, agentNames)
+  }
+
+  /// An unknown value (a newer build's) falls back to the default instead of failing the file.
+  private static func decodeActiveAgentsSortOrder(
+    from container: KeyedDecodingContainer<CodingKeys>
+  ) throws -> ActiveAgentsSortOrder {
+    try container.decodeIfPresent(String.self, forKey: .activeAgentsSortOrder)
+      .flatMap(ActiveAgentsSortOrder.init(rawValue:)) ?? Self.default.activeAgentsSortOrder
   }
 
   private struct DecodedAgentIslandSettings {
@@ -514,6 +560,16 @@ nonisolated struct GlobalSettings: Codable, Equatable, Sendable {
       try container.decodeIfPresent(String.self, forKey: .externalDiffCustomCommand)
       ?? Self.default.externalDiffCustomCommand
     return (toolID, customCommand)
+  }
+
+  /// Repository icon detection and sidebar change counts; both default on.
+  private static func decodeSidebarDisplaySettings(
+    from container: KeyedDecodingContainer<CodingKeys>
+  ) throws -> (detectRepositoryIcons: Bool, showChangeCounts: Bool) {
+    let detectRepositoryIcons =
+      try container.decodeIfPresent(Bool.self, forKey: .detectRepositoryIconsAutomatically) ?? true
+    let showChangeCounts = try container.decodeIfPresent(Bool.self, forKey: .showSidebarChangeCounts) ?? true
+    return (detectRepositoryIcons, showChangeCounts)
   }
 
   /// Folds the removed `notificationSoundEnabled` toggle: off becomes `.never`,

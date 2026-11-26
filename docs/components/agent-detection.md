@@ -100,12 +100,137 @@ stays Working.
 Antigravity currently uses screen state and cooperative delivery, without a
 managed hook channel or transcript reader.
 
+### TraeCode CLI
+
+TraeCode CLI (`traecli`, verified 0.201.7) is a Codex-CLI fork: it reuses Codex's
+session-store shape under `~/.trae/cli/sessions/YYYY/MM/DD/rollout-<ts>-<uuid>.jsonl`,
+held open for the life of an interactive session, so the open rollout file
+identifies the session exactly. `TRAE_HOME` relocates the whole `~/.trae` tree
+(verified: an isolated run wrote its config and sessions under the relocated
+`cli/sessions`), so a managed Agent Profile binds the account through `TRAE_HOME`.
+
+The detector reads the whole active screen — not a bottom tail — and resolves the live
+region by position: the composer box (a column-0 `❯` prompt row whose wrapped input
+continues on indented rows, the `─` separator that draft run ends on, and the status row
+directly below it) and a live dialog are both searched, and the lower of the two
+decides. The box is delimited by its own rows, never by a width measured against the
+rest of the screen: the pane's text is read non-rectangularly and soft-wrapped lines are
+joined, so a historical *logical* line — the agent's own output leaving a rule behind —
+can be wider than the live border, and sizing that border by the longest rule on screen
+lost the whole box (an idle `❯ Draft` read unknown instead of idle, and a numbered draft
+fell through to the dialog shapes as if it were approval options). The
+transcript quotes both shapes, so a quoted composer above current approval options must
+not hide the dialog, and a quoted dialog above the live composer must not read as
+Blocked. Everything inside the box is the user's draft, so a quoted transcript above it
+— even a verbatim dialog — is not evidence while the box is the active region. The live
+block above the box is read as a single blank-bounded run with no row cap, so a tall
+todo checklist cannot push the running hint out of view: an `esc to interrupt`-style
+hint in that run is **Working**, except traecli's startup MCP boot progress line
+(`Starting MCP servers (n/m): … esc to interrupt`), which reuses that footer but is
+startup work, not a turn. That exclusion is applied to the whole block, not to one row:
+the progress line is logical, so a terminal that wraps it puts the footer on a
+continuation row with none of the header. (Captured on 0.209.1 in a 40-column PTY,
+traecli *clips* that line instead — the server list ends in `…` and the hint is cut
+with it — so the wrapped form is a defensive case rather than one observed today.) With
+no such hint, the composer's own status row — `<model> · Context <n>% left · <cwd> ▧
+Workspace Edit` — is **Idle**, and an unrecognized status row under a live composer is
+also **Idle** rather than unknown, so a running turn's Working never lingers. That
+status row is identical in both states, which leaves the running footer as the only
+mark that separates them, and traecli repaints the live region on its own clock
+(0.209.1 draws as slowly as once a second while a turn streams). A lone **Idle** frame
+over a **Working** pane is therefore held instead of published, and only settles the
+turn once the Idle verdict has kept arriving for
+`AgentStateMachine.confirmedIdleWindow` (2 s, above the ~1 s gap traecli was observed to
+drop its footer for): the frame can be a repaint gap, and reading it flipped the pane
+Working → Idle → Working (and earned a spurious Done badge on an unviewed pane). The
+window is measured in time, not in observations, because a repaint gap yields several
+Idle frames at the poll cadence and repeated reads of one frame — `prowl agents read`
+polls the pane outside the detection cadence — arrive back to back. A Working or
+Blocked frame drops the hold, and an unreadable frame neither confirms nor cancels it.
+Idle → Working, Working → Blocked, and settling from unknown stay immediate, so a
+starting turn and a dialog are never delayed.
+
+traecli clips that footer to the pane width before it reaches the terminal, so a wide
+live-block header arrives with its tail cut off: `✦ <streaming snippet> (42m 53s • ↑
+183K tokens …` keeps neither `esc to interrupt` nor the `/ps` chrome, and the running
+turn then reads as a settled composer (captured live on 0.209.1 at the moment the
+badge flipped). Two guards cover that frame. The detector treats a clipped header as
+the running hint: a column-0 live glyph (the rotating sparkle marks, `✦ ✧ ❖ ◆ ◈ ⋄ …`)
+followed by the elapsed-time chrome `(<elapsed> •` — in a narrow pane the clip can
+fall right after the bullet (`✦ Working… (2s •…`). Prose, tool output, and quoted
+chrome cannot forge it — `└ Run finished (2s · timeout 2m)` is indented and uses `·`,
+not `•` — so a transcript line only qualifies when it opens with that glyph. Clipping
+can cut even the elapsed opener off, and a pane scrolled into history or caught mid
+repaint can drop the live block entirely, so an **Idle** screen verdict is also
+corroborated against the pane's terminal title: traecli animates a braille spinner
+ahead of the thread title while a turn runs (`⠋ Fix iOS H5 input keyboard issue`)
+and drops it when the turn settles — a background shell left running does not keep it
+up — so a spinning title turns an Idle screen verdict into Working, reported as
+`screen.titleSpinner`. The TUI writes that mark itself, so unlike the composer it
+survives clipping, scrolling, and slow repaints. Working, Blocked, and unknown
+verdicts pass through unchanged: the corroboration only prevents a false Idle (and the
+spurious Done it earns on an unviewed pane).
+
+traecli 0.209.1 can also hold **background shells** (`/ps to manage`). While one runs,
+a *settled* turn's footer becomes `◇ <n> background shell running… you can still chat ·
+/ps to manage` — the interrupt hint and the elapsed counter are both gone — so the pane
+reads **Idle** with work still in flight, and it returns to Working only when the agent
+starts the turn that collects the shell. That is deliberate, not a miss: the agent has
+handed control back, only the shell is running, and a running background shell is
+therefore not Working evidence. A turn that is *still* streaming keeps its hint and
+appends the same segment (`… esc to interrupt) · 1 shell running… · /ps to manage`).
+
+A live dialog that replaces the composer is **Blocked**. Four shapes are matched by
+shape, not column: a numbered option row marked with `❯` beside an unselected sibling;
+a form whose only chrome is its submit/navigate footer; a bracketed y/n confirmation
+(`… [y/N]`); and the interactive login/auth screens (a verified header phrase plus its
+Enter/Esc chrome). Most dialogs render inside the live block's two-space gutter, but
+the first-run trust prompt and the login screens render their question and choices at
+column 0, so the region is delimited by what it *stops* at instead of by indentation:
+the composer box (its prompt row, its `─` rules, the status bar under it),
+the live block's or transcript's own glyph-headed rows, and the welcome banner that the
+trust prompt renders under, capped at 16 rows so a
+transcript running straight into a dialog cannot hand `agents read` unbounded history.
+A dialog that renders *below* a composer box supersedes it — the box is then quoted
+transcript — while a dialog above the live composer stays transcript. Anything else is
+**unknown**, never Idle, so a screen without the live composer cannot forge an idle
+reading.
+
+The chrome is matched by its structure, not by a phrase inside it. A footer row has to
+carry its cancel/navigate chrome as well as the submit or navigate phrase
+(`enter to submit | esc to cancel`, `↑/↓ to navigate fields   esc to cancel` on the
+on-prem build; key hints such as `enter confirm  |  esc cancel` on the public 0.209.1
+build, which need both an `enter` and an `esc` segment), the
+running interrupt mark has to be parenthesized (`(esc to interrupt)`,
+`(23s • esc to interrupt)`), and the auth chrome has to open with its key chord
+(`Press Esc to cancel`). The composer's status bar — `<model> · Context <n>% left ·
+<cwd> ▧ Workspace Edit` — is dynamic chrome and never counts as dialog, footer, or
+running chrome, because it carries the working directory: without both rules a
+checkout at `/tmp/how to submit` read as a form footer and turned a settled composer
+into Blocked, and `/tmp/how to interrupt` turned it into Working.
+
+A typed screen profile is still deferred — the working signature is the binary-verified
+`to interrupt` hint — but `prowl agents read` extracts the live dialog text as its
+blocker for a TraeCode CLI pane. The extraction reads the same region the detector
+resolved, so the two cannot disagree about where the dialog starts, and it keeps the
+whole dialog, from the question through the tool's command or parameters to the option
+rows and their footer, spanning the blank lines traecli renders inside it: a caller has
+to be able to see what it would be approving.
+
+TraeCode CLI currently uses screen state and cooperative delivery, without a
+managed hook channel or transcript reader. Its TUI notification is off by
+default, so a Prowl-launched session has `tui.notifications=true`,
+`tui.notification_method=osc9`, and `tui.notification_condition=always` injected
+as `-c` overrides; otherwise a finished turn never reaches the notification
+inbox (see [notifications](notifications.md)). A manually launched `traecli`
+needs the same values under `[tui]` in `~/.trae/traecli.toml`.
+
 ## Agents it recognizes
 
 Claude (Claude Code), Codex, Gemini, Cursor, Cline, OpenCode, GitHub Copilot,
 Kimi, Droid, Amp, Pi (`pi`), Oh My Pi (`omp`, `oh-my-pi`), Qoder CLI (`qodercli`),
-Qwen Code (`qwen`), Grok Build (`grok`), Devin (`devin`), and Antigravity
-(`agy`). Detection covers
+Qwen Code (`qwen`), Grok Build (`grok`), Devin (`devin`), Antigravity
+(`agy`), and TraeCode CLI (`traecli`). Detection covers
 common wrappers (node, python, bun, bash, etc.) so agents launched indirectly are
 still found. Pi and Oh My Pi are independent detected agents. Pi recognizes its
 own minimal working/idle cues, including its built-in braille-prefixed `Working...`
@@ -114,12 +239,56 @@ Oh My Pi owns its richer spinner and interactive
 Ask-prompt heuristics, plus its own session layout and icon. Grok Build also
 ships an `agent` symlink; Prowl only treats that name as Grok when the path points
 at a `~/.grok/` install (so Cursor's own `agent` entrypoint stays Cursor).
+The Homebrew `antigravity-cli` cask installs `agy` as a wrapper script that runs
+`<Caskroom>/antigravity-cli/<version>/antigravity`, so that process is named
+`antigravity`. The Antigravity IDE launcher has the same name, so Prowl treats
+`antigravity` as the CLI only when its executable path has an `antigravity-cli`
+folder.
+
+Claude Code's native installer (`claude install`) places the engine binary at
+`~/.local/share/claude/versions/<semver>` and launchers (including Happy's) spawn that
+absolute path. The process's `argv0` basename is then the semver itself, so Prowl
+recognizes it by path pattern rather than by name.
+
+Agents started through **Happy** (`happy-coder`) are recognized too. Happy runs the
+agent on a PTY of its own, in its own session and process group, and proxies that TUI
+into the pane — so the engine is not a member of the pane's foreground job, and a probe
+that reads the job alone sees only Happy's own Node processes. It is still a reachable
+descendant of Happy, so Prowl walks down from the launcher and identifies the engine
+from its own argv, exactly as for a directly launched agent. Whatever `happy`,
+`happy codex`, `happy gemini`, `happy acp <runner>`, or a restored `happy resume <id>`
+starts is therefore named by itself, and a subcommand that starts no agent (`auth`,
+`doctor`, the background `daemon`) has nothing to find. Prowl reports the engine's own
+pid for these panes, so session names and process-scoped native state work as usual.
+
+Note that for a local launcher, its *own* arguments are not read as the running
+agent: `happy codex` names what the user asked Happy to start, while the Codex it
+names runs in another process entirely. A hosted process is identified only by what
+it is — its `argv0`, its process name, or the script a wrapped runtime was handed —
+so a hosted shim's payload (Happy passes a whole `--mcp-config` JSON blob and a
+prompt file) cannot claim the pane.
+
+A launcher started on a remote host is read differently. The host-side probe
+reports the pane's foreground job only (see
+[Remote agents over SSH](#remote-agents-over-ssh)), so there is no descendant walk
+and nothing else that could name the agent. The launcher's own arguments are the
+evidence instead — a remote `node …/happy claude` resolves to Claude as it did
+before — and live state tracks the host's screen. Native state and session names
+belong to another machine either way, so publishing the launcher's remote pid is
+not an issue there.
 
 ## How detection works
 
 1. **Process probe.** Prowl reads the pane's foreground process group and matches
    process names / argv against known agent executables, scoring argv[0] highest,
-   then process name, then command-line tokens.
+   then process name, then command-line tokens. When a job member is a launcher that
+   runs its agent outside the job (Happy), the probe also walks that launcher's
+   descendants. The job itself always decides first. Among the hosted processes, the
+   agent nearest the launcher is the pane's — that is the session the launcher
+   started, and an agent's own work below it (a subagent, a tool, a documented
+   `claude mcp serve`) never takes its place — and of that agent's own processes the
+   best-evidenced one is published, since a wrapped runtime appears twice and it is
+   the inner native process that holds the session file open.
 2. **Screen heuristics.** Claude detection consumes the full active screen (bounded
    by the terminal height); Pi starts from the last ~32 non-blank lines so an
    expanded background-agent widget stays intact, and every other agent starts
@@ -275,7 +444,10 @@ at a `~/.grok/` install (so Cursor's own `agent` entrypoint stays Cursor).
    tracks a rotation too. A transient read failure keeps the last registry identity
    for three poll resolutions before the transcript scan and fingerprint take over
    (`agents read` reports only current evidence meanwhile); they remain the fallback
-   for versions without the registry. Background daemon/remote sessions are not
+   for versions without the registry. When Claude moves the pane's conversation into
+   a background job (the pane's record names it in `parkedJobId`), Prowl reads the
+   live job record for the status and the session; without a live job record, the
+   pane's own record applies. Other background daemon/remote sessions are not
    supported by this adapter. A manually relocated config root must be supplied
    through a Prowl launch profile; shell-only overrides can fall back to screen.
    Claude Code 2.1.295 and later also reports its state through
@@ -340,8 +512,8 @@ in the app, not a setting:
 
 | Support | Meaning |
 | --- | --- |
-| unverified | Records are stored and resolved, but only compared with the live decision; disagreements are logged (`AgentDetection` category). Every agent except Claude Code, Pi, Oh My Pi, and Codex today. |
-| verified | The root record is the first-priority state evidence, applied the moment the report arrives. Claude Code (2.1.295 and later, `app=claude-code`), Pi (1.1.0 and later, `app=pi`), Oh My Pi (18.8.7 and later, `app=omp`), and Codex (0.163.0 and later, `app=codex`). |
+| unverified | Records are stored and resolved, but only compared with the live decision; disagreements are logged (`AgentDetection` category). Every agent without a row in the verified list today. |
+| verified | The root record is the first-priority state evidence, applied the moment the report arrives. Claude Code (2.1.295 and later, `app=claude-code`), Pi (1.1.0 and later, `app=pi`), Oh My Pi (18.8.7 and later, `app=omp`), Codex (0.163.0 and later, `app=codex`), Amp (`app=amp`), Antigravity (`app=antigravity`), Devin (`app=devin`), Droid (`app=droid`), and Grok Build (`app=grok-build`). The last five were replayed on Amp 0.0.1793376030, Antigravity 1.4.11, Devin 3000.11.234, Droid 1.0.0, and Grok Build 1.0.70; older versions that do not report keep the screen rules. |
 
 For a verified producer the pane follows the **root** record only: `working` → Working
 (`osc.working`), `blocked` → Blocked (`osc.blocked.<kind>`, `unspecified` without a
@@ -351,6 +523,8 @@ idle waits, because a subagent's prompt needs an answer; a child that is `workin
 changes nothing, so background agents and subagents never keep a pane Working or block
 `agents wait --until idle`, dispatch, or workflows. `done` and `error` may show the Done
 badge; `idle` never does (it is sent at mount, on interrupt, and on a session reset).
+Prowl ignores an `idle` root from Amp, which sends its only `idle` when the first prompt
+is entered: the screen rules decide until `working` arrives.
 While the root record decides, Prowl stops reading the screen and the native/log files;
 every 2 s it only probes the process and resolves the session (against the last screen
 text it read), and `screen_reason` reports `screen.delegated`. A key press or CLI input
@@ -363,7 +537,8 @@ there and releases the entry when it is gone. There is no silence timeout.
 
 Producers that never report (older versions, `CLAUDE_CODE_DISABLE_TERMINAL_TITLE`,
 `PI_PROGRAM_STATUS=0`, Oh My Pi's `terminal.programStatus: false`) get today's screen and provider detection unchanged. The
-available producer controls are the escape hatch; Codex 0.163.0 has none for OSC.
+available producer controls are the escape hatch; Codex 0.163.0, Amp, Antigravity, Devin, Droid, and Grok Build have none
+that Prowl knows of.
 Prowl has no setting for this.
 
 Independently of the support table, Ghostty's shell integration tells Prowl when the
@@ -392,16 +567,24 @@ a successful read reports recovery once after any failure, including a throttled
 Continuity-loss warnings report the post-reset cursor count and a bounded error kind/code. These logs contain no transcript or screen content.
 
 Detection tolerates several consecutive process-probe misses before declaring an
-agent gone. Screen-only state is deterministic: a recognized Working, Blocked, or
-Idle frame takes effect on the next active scan, without a time-based Working hold or
-generic screen-motion inference. Viewer overlays (Claude's transcript / history-search
-views) are an explicit exception: their chrome covers the live status area, so those
-frames keep the last trusted state instead of forcing Idle.
+agent gone. Screen-only state is deterministic: a recognized Working or Blocked frame
+takes effect on the next active scan, without a time-based Working hold or generic
+screen-motion inference. One exception covers agents whose Working evidence is
+screen-only (`DetectedAgent.requiresConfirmedIdleScreen`, currently `trae`): an Idle
+frame over a Working pane is applied only once Idle has kept arriving for
+`AgentStateMachine.confirmedIdleWindow`, so neither a single mid-repaint frame nor a
+burst of them can end a turn; the TraeCode CLI section above adds the clipped-header
+and title-spinner corroboration. Viewer overlays (Claude's transcript /
+history-search views) are another exception: their chrome covers the live status area,
+so those frames keep the last trusted state instead of forcing Idle.
 
 ## Remote agents over SSH
 
 When a pane's foreground command is a local `ssh`, Prowl shows the agent that runs on the
-host (docs-ai 082, L0). Prowl installs nothing on the host and edits no rc file.
+host (docs-ai 082, L0). Prowl installs nothing on the host and edits no rc file. SSH processes
+started by Git, scp, sftp, or rsync are transports, not remote agent sessions: they do not
+show a consent prompt or start detection. Direct commands such as `ssh -t host claude` and
+`ssh host tmux attach` still qualify.
 
 - **Consent.** Prowl does not connect to a host before you agree. The first `ssh` that
   Prowl can read shows "Detect agents on <host>?" in the toolbar status, with its panel
@@ -412,6 +595,13 @@ host (docs-ai 082, L0). Prowl installs nothing on the host and edits no rc file.
   holds the answer; the switch shows on until you turn it off. The environment variable
   `PROWL_REMOTE_AGENT_DETECTION` overrides the setting and never asks: `0` turns the
   feature off, any other value turns it on.
+- **Remote projects.** A tab that Prowl opens for a remote project runs `ssh` itself. It asks
+  for no consent, because adding the folder already agreed to the connection, and it uses
+  the folder's stored SSH settings instead of reading the command line. Its pane and agents
+  show the host's alias. `PROWL_REMOTE_AGENT_DETECTION=0` still turns detection off. Once
+  that `ssh` ends, a later `ssh` in the same pane is your own and follows the rules above.
+- **Directory.** A remote agent's directory (its project in Active Agents and `prowl
+  agents`) is the one the probe reads on the host, not the pane's local directory.
 - **Toolbar status.** While the focused pane's `ssh` uses Prowl's own connection, the
   toolbar status shows the host and "Agent detection on", or "Agents not detected" with a
   warning glyph. Hover (or click) for a panel that tells what the extra connection does,
@@ -433,7 +623,10 @@ host (docs-ai 082, L0). Prowl installs nothing on the host and edits no rc file.
   corner reads "Disconnected from user@host" for five seconds. A suspended `ssh` (still
   running) only removes the label. When Prowl cannot read the pane's agents (the host has
   no session for the pane, the side channel fails, or the `ssh` command is not supported),
-  the label shows a yellow warning glyph instead, whether or not an agent is listed. Its
+  the label shows a yellow warning glyph instead, whether or not an agent is listed. On a
+  macOS host, a pane with only its shell in front has no session yet (macOS hides the
+  environment of the system shell; an agent that starts in the pane maps it), so that case
+  shows no warning. `prowl agents` still reports it as `unmapped`. Its
   tooltip gives the reason, and says that only agents that report their own status
   (OSC 7501) are detected.
 - **Host label and health.** The Active Agents row shows `user@host` with a network

@@ -93,6 +93,7 @@ final class GhosttySurfaceBridge {
 
   func handleAction(target: ghostty_target_s, action: ghostty_action_s) -> Bool {
     if let handled = handleAppAction(action) { return handled }
+    if let handled = handleOpenURL(action) { return handled }
     if let handled = handleSplitAction(action) { return handled }
     if handleTitleAndPath(action) { return false }
     if handleCommandStatus(action) { return false }
@@ -105,6 +106,7 @@ final class GhosttySurfaceBridge {
 
   func sendText(_ text: String) {
     guard let surface else { return }
+    surfaceView?.noteInput()
     text.withCString { ptr in
       ghostty_surface_text(surface, ptr, UInt(text.lengthOfBytes(using: .utf8)))
     }
@@ -132,6 +134,14 @@ final class GhosttySurfaceBridge {
     return pid > 0 ? pid_t(pid) : nil
   }
 
+  /// Whether input sent now reaches a primary shell prompt, from shell integration (OSC 133),
+  /// and whether bracketed paste is on; nil without a terminal.
+  func inputState() -> MirrorShellPrompt.InputState? {
+    guard let surface else { return nil }
+    let state = ghostty_surface_input_state(surface)
+    return .init(primaryPrompt: state.primary_prompt, bracketedPaste: state.bracketed_paste)
+  }
+
   /// The pty's foreground process group (`tcgetpgrp` on the master side), or
   /// `nil` when the lookup fails. Upstream exports it as
   /// `ghostty_surface_foreground_pid`; the fork no longer carries its own export.
@@ -144,6 +154,26 @@ final class GhosttySurfaceBridge {
 
   func closeSurface(processAlive: Bool) {
     onCloseRequest?(processAlive)
+  }
+
+  /// Links from terminal output (OSC 8 and `link` config matches) go through
+  /// `TerminalLink`. Returning `false` for them would make libghostty fall
+  /// back to its own opener, which refuses them on macOS. Links that Ghostty
+  /// itself produces (`text`, `html`) still use that fallback.
+  private func handleOpenURL(_ action: ghostty_action_s) -> Bool? {
+    guard action.tag == GHOSTTY_ACTION_OPEN_URL else { return nil }
+    let openURL = action.action.open_url
+    guard let value = string(from: openURL.url, length: openURL.len) else { return true }
+    switch openURL.kind {
+    case GHOSTTY_ACTION_OPEN_URL_KIND_OSC8:
+      TerminalLinkOpener.open(TerminalLink(value))
+      return true
+    case GHOSTTY_ACTION_OPEN_URL_KIND_UNKNOWN:
+      TerminalLinkOpener.open(TerminalLink(unknownKindValue: value))
+      return true
+    default:
+      return false
+    }
   }
 
   private func handleAppAction(_ action: ghostty_action_s) -> Bool? {
@@ -469,12 +499,6 @@ final class GhosttySurfaceBridge {
       state.rendererHealth = action.action.renderer_health
       return true
 
-    case GHOSTTY_ACTION_OPEN_URL:
-      let openUrl = action.action.open_url
-      state.openUrlKind = openUrl.kind
-      state.openUrl = string(from: openUrl.url, length: openUrl.len)
-      return true
-
     case GHOSTTY_ACTION_COLOR_CHANGE:
       let change = action.action.color_change
       state.colorChangeKind = change.kind
@@ -509,11 +533,12 @@ final class GhosttySurfaceBridge {
       }
       state.searchTotal = nil
       state.searchSelected = nil
-      state.searchFocusCount += 1
+      state.transitionSearchFocus(.findRequested)
       return true
 
     case GHOSTTY_ACTION_END_SEARCH:
       state.searchNeedle = nil
+      state.transitionSearchFocus(.searchEnded)
       state.searchTotal = nil
       state.searchSelected = nil
       return true

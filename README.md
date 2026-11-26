@@ -43,6 +43,7 @@ You're not just typing commands anymore. You're running Claude Code in one branc
 
 - **[See every agent at once](#see-every-agent-at-once)**: Canvas and Shelf lay out all your worktrees and live sessions.
 - **[Know who needs you](#know-who-needs-you)**: Agent Island and Active Agents flag the blocked or finished agent, even while another app is in front.
+- **[Reach other machines](#reach-agents-on-other-machines)**: open a project on any SSH host, and see the agents there next to your local ones, even inside tmux.
 - **[Automate the loop](#automate-the-loop)**: launch agents from profiles, let them review each other's work in workflows, and put your daily commands on a key.
 - **[Let your agents drive](#let-your-agents-drive-the-terminal)**: the `prowl` CLI lets an agent read panes, run commands, and start helper agents.
 
@@ -123,6 +124,58 @@ Every agent across every worktree, tab, and split, in one list. Click a row to l
 Walk away: Prowl posts a macOS notification when an agent finishes or stops to ask you something. `⌘⌥U` jumps to the latest unread pane.
 
 <br clear="all">
+
+### 📱 Prowl Mirror — your agents, in your pocket
+
+<img align="right" width="240" src="https://prowl.onev.cat/images/shots/mirror-prompt.webp" alt="Prowl Mirror on an iPhone showing a blocked agent's conversation with a permission prompt whose choices are buttons">
+
+Step away from the desk and keep your agents within reach. [Prowl Mirror](https://apps.apple.com/app/id6831901271), the free companion app for iPhone and iPad, pairs with Prowl on your Mac.
+
+- **Every agent, every state**, grouped by project as in the sidebar.
+- **Answer from your phone.** Permission prompts and questions show as buttons. Tap one, and Prowl answers on your Mac. Send a message, stop a turn, or start a new session.
+- **Chat or terminal.** Read the conversation as a clean chat, or switch to the live terminal screen.
+- **Private by design.** The app connects straight to your Mac over your local network or VPN, encrypted with a key made when you pair. No account. Optional notifications are end-to-end encrypted.
+
+Turn on **Settings → Remote Mirror** (alpha), choose **Add a Device…**, and scan the code with the app. **Get the App…** in the same Settings tab shows a QR code that opens Prowl Mirror on the App Store.
+
+<br clear="all">
+
+## Reach agents on other machines
+
+Some work has to run where the code, the data, or the hardware is: a build box, a GPU server, a dev VM. Prowl puts those machines in the same sidebar and watches their agents as closely as the ones on your Mac. It uses plain SSH and installs nothing on the host.
+
+<p align="center">
+  <img width="760" src="https://prowl.onev.cat/images/shots/remote-projects-crop.webp" alt="Prowl with a remote project named new-api on the host mini: a Codex agent on the host waits at a command approval prompt, and Active Agents lists two local agents that are done next to two remote agents labelled mini, one working and one blocked">
+</p>
+
+<p align="center">
+  <sub>A remote project on the host <code>mini</code>. Its Codex waits for approval on the host, and Active Agents lists it next to the local agents.</sub>
+</p>
+
+### 🌐 Remote Projects — another machine, same sidebar
+
+<img align="right" width="320" src="https://prowl.onev.cat/images/shots/remote-browse.webp" alt="The Add Remote Project sheet: host mini, and a folder browser on the host with branch marks on the Git repositories">
+
+Choose **File → Add Remote Project…**, pick a host, and browse to a folder on it. The project shows in the sidebar next to your local repositories, with a globe after its name. Its tabs, splits, scripts, and agents run on the host.
+
+- **Nothing to install.** Prowl uses your own `ssh` and `~/.ssh/config`: aliases, jump hosts, and keys from your SSH agent. It installs nothing on the host and edits no startup file there.
+- **A tab is a shell on the host.** A new tab opens in the folder, in your login shell. A split starts where its pane is. Setup scripts and custom commands run on the host.
+- **Worktrees and branches** of the remote repository list as they do for a local one, so one branch per agent works there too.
+- **Back after a restart.** Tabs and splits connect again where they were. An unreachable host never touches your local layout.
+
+Sign-in uses a key from your SSH configuration or agent; hosts that ask for a password or a code are not supported yet.
+
+<br clear="all">
+
+### 🛰 Agents behind `ssh` — tmux included
+
+Already live in `ssh`? Type `ssh devbox` in any pane and start an agent there as usual. Prowl finds the agent on the host and shows it in Active Agents and Agent Island with its state and its host: **Working**, **Blocked**, **Done**, or **Idle**, as for a local agent.
+
+- **Asks first.** Before the first connection to a host, the toolbar asks whether to detect agents there. Prowl then opens its own SSH connection next to yours and runs a read-only check. Your session does not change.
+- **Sees into tmux.** Prowl follows the tmux client to its active pane and reads that pane's screen.
+- **Always labelled.** The pane shows `user@host` in its corner, and its tab shows a network glyph. If the host stops answering, the agent keeps its last state in grey and shows when it was last seen.
+
+See [remote projects](https://prowl.onev.cat/manual/components/remote-folders/) and [remote agent detection](https://prowl.onev.cat/manual/components/agent-detection/#remote-agents-over-ssh) in the manual.
 
 ## Automate the loop
 
@@ -226,15 +279,15 @@ Want the full picture? Take the [feature tour](https://prowl.onev.cat/details/) 
 brew install --cask onevcat/tap/prowl
 ```
 
+**Prowl Mirror** for iPhone and iPad: [App Store](https://apps.apple.com/app/id6831901271)
+
 Then add a repository with `⌘⇧O`, press `⌘N` to create a worktree, and launch an agent from the toolbar's Agents menu. Run a few in parallel and turn on Agent Island: you will always know which one needs you.
 
 ## Requirements
 
-macOS 15.0+
+macOS 15.0+ (Prowl Mirror: iOS or iPadOS 26.0+)
 
 Liquid Glass surfaces, the shared toolbar background, and the on-device branch-name model need macOS 26; earlier systems get material fallbacks and random branch names.
-
----
 
 ## About this fork
 
@@ -250,13 +303,63 @@ the upstream app requires macOS 26.
   here are notarized but are not official Prowl releases.
 - **Upstream stays upstream.** Bug reports and feature requests for Prowl itself belong in
   [onevcat/Prowl](https://github.com/onevcat/Prowl), and the prebuilt downloads linked above come
-  from there. Fork-only changes live in `docs-ai/083-macos-15-support/`.
+  from there. Fork-only changes live in `docs-ai/099-macos-15-support/`.
 
 感谢 [onevcat](https://github.com/onevcat) 做出并开源 Prowl，也感谢
 [Ghostty](https://github.com/ghostty-org/ghostty)、[The Composable
 Architecture](https://github.com/pointfreeco/swift-composable-architecture) 等上游项目。Thank you
 to [onevcat](https://github.com/onevcat) for building Prowl and keeping it open source, and to the
 upstream projects it is built on.
+
+## Privacy & Telemetry
+
+Prowl runs on your Mac. Apart from the features listed at the end of this section,
+your terminals, code, and agent sessions stay there. Release builds send two kinds of
+telemetry, and you can turn off each one in **Settings → Advanced**:
+
+- **Usage analytics** (PostHog): the name of an action, such as `app_launched`,
+  `worktree_created`, or `terminal_tab_created`, with an anonymous install ID. A few
+  events carry numbers only: the count of repositories added, the editor chosen for
+  **Open in**, the length of a session, or memory use with the count of repositories,
+  worktrees, and tabs. Each event also carries the app version, the macOS version, the
+  Mac model, the CPU architecture, and the locale. Analytics stops at once when you turn
+  it off.
+- **Crash reports** (Sentry): crash stack traces, the app version, the same anonymous
+  install ID, a small sample of performance traces, and diagnostics for a few known
+  problems (high memory use, no visible main window). Each report carries the names of
+  the recent app actions, without their data. The "no visible main window" diagnostic
+  also carries the app's launch arguments, which contain a folder path when Prowl was
+  opened with one (for example by `prowl open <path>`). Crash reporting starts when the
+  app opens, so turning it off takes effect after you restart Prowl.
+
+Telemetry does not include terminal output, file contents, or agent conversations.
+Analytics events also do not include paths, repository names, or branch names. Debug
+builds send no telemetry.
+
+Other network traffic happens only for the features that need it: update checks
+(Sparkle, from GitHub), Git commands against your repositories' remotes with your own
+Git configuration (for example a fetch before a new worktree), GitHub data through your
+own `gh` CLI, SSH to hosts that you add, and Remote Mirror connections that you pair.
+
+## License
+
+Prowl is licensed under the [Functional Source License, Version 1.1, ALv2 Future
+License](LICENSE) (FSL-1.1-ALv2), which it inherits from the upstream
+[Supacode](https://github.com/supabitapp/supacode) project. In plain words:
+
+- **You may use Prowl for any purpose except a competing use**, and that includes use
+  inside a company. The license names internal use as a permitted purpose.
+- **A competing use** is to make Prowl available to others in a commercial product or
+  service that substitutes for it or offers the same or substantially similar
+  functionality.
+- **Each version becomes available under the Apache License 2.0** two years after its
+  release.
+
+The mirror clients in [`Mirror/iOS`](Mirror/iOS) and [`Mirror/Android`](Mirror/Android) are
+licensed separately under the MIT License ([iOS](Mirror/iOS/LICENSE),
+[Android](Mirror/Android/LICENSE)).
+
+This summary is for convenience. The [LICENSE](LICENSE) file is the binding text.
 
 ---
 
@@ -267,7 +370,7 @@ The fork keeps upstream's developer setup. It is a descendant of
 [libghostty](https://github.com/ghostty-org/ghostty). Requires [mise](https://mise.jdx.dev/) for dev
 tooling and Xcode 16.4 or later; Liquid Glass and the on-device branch-name model additionally need
 Xcode 26 and macOS 26. Dependencies are pinned to exact versions so the project still builds with
-Swift 6.1 — see `docs-ai/083-macos-15-support/000-plan.md`.
+Swift 6.1 — see `docs-ai/099-macos-15-support/000-plan.md`.
 
 ### First build from a fresh clone
 

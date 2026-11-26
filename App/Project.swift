@@ -50,6 +50,13 @@ let verifyEmbeddedToolsScript = """
   done
   """
 
+// Ghostty's shell integration runs `$GHOSTTY_BIN_DIR/ghostty`, and libghostty sets that
+// folder to `Contents/MacOS`. The app executable runs Ghostty CLI actions when it starts
+// under this name (docs-ai 085). The symlink is relative so that the signed bundle can move.
+let linkGhosttyCLIScript = """
+  ln -sfh "$EXECUTABLE_NAME" "$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/ghostty"
+  """
+
 let project = Project(
   name: "Prowl",
   options: .options(
@@ -104,7 +111,11 @@ let project = Project(
         "../Mirror/Shared/*.swift",
         "../Mirror/Relay/Sources/MirrorRelayProtocol/*.swift",
       ],
-      resources: .resources(bundledFolders.map { .folderReference(path: $0) }),
+      // `Credits.rtf` at the bundle root is what the standard About panel shows: the
+      // license terms that redistribution must carry, and the Ghostty notice.
+      resources: .resources(
+        bundledFolders.map { .folderReference(path: $0) } + [.glob(pattern: "Resources/Credits.rtf")]
+      ),
       buildableFolders: ["Sources"],
       copyFiles: [
         .resources(
@@ -118,6 +129,12 @@ let project = Project(
         .pre(
           script: verifyEmbeddedToolsScript,
           name: "Verify prowl-cli binary",
+          basedOnDependencyAnalysis: false
+        ),
+        .post(
+          script: linkGhosttyCLIScript,
+          name: "Link ghostty CLI entry",
+          outputPaths: ["$(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)/ghostty"],
           basedOnDependencyAnalysis: false
         ),
       ],

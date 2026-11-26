@@ -39,6 +39,21 @@ struct SidebarCommands: Commands {
           onlyShowWithAgents: store.settings.agentIslandOnlyShowWithAgents,
           hasEntries: !store.repositories.activeAgents.entries.isEmpty
         ))
+      Button {
+        store.send(.repositories(.activeAgents(.islandToggleEnabledTapped)))
+      } label: {
+        if store.settings.agentIslandEnabled {
+          Text("Hide Agent Island")
+        } else {
+          Text("Show Agent Island")
+        }
+      }
+      .modifier(
+        KeyboardShortcutModifier(
+          shortcut: keyboardShortcut(for: AppShortcuts.CommandID.toggleAgentIslandVisibility)
+        )
+      )
+      .help(helpText(title: "Show/Hide Agent Island", commandID: AppShortcuts.CommandID.toggleAgentIslandVisibility))
       Button("Select Next Agent") {
         store.send(.repositories(.activeAgents(.selectNextEntry)))
       }
@@ -101,8 +116,8 @@ struct SidebarCommands: Commands {
   @ViewBuilder
   private var shelfBookMenuButtons: some View {
     ForEach(Array(AppShortcuts.shelfBookSelectionCommandIDs.enumerated()), id: \.element) { index, commandID in
-      let title: LocalizedStringResource = "Select Book \(index + 1)"
-      Button {
+      let title: String.LocalizationValue = "Select Book \(index + 1)"
+      Button(String(localized: title)) {
         store.send(.repositories(.selectShelfBook(index + 1)))
       } label: {
         Text(title)
@@ -116,7 +131,7 @@ struct SidebarCommands: Commands {
     store.resolvedKeybindings.keyboardShortcut(for: commandID)
   }
 
-  private func helpText(title: LocalizedStringResource, commandID: String) -> String {
+  private func helpText(title: String.LocalizationValue, commandID: String) -> String {
     let localizedTitle = String(localized: title)
     if let shortcut = store.resolvedKeybindings.display(for: commandID) {
       return "\(localizedTitle) (\(shortcut))"

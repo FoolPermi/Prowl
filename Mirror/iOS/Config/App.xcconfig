@@ -2,9 +2,13 @@ ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
 ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor
 CODE_SIGN_STYLE = Automatic
 CURRENT_PROJECT_VERSION = 1
-DEVELOPMENT_TEAM = 4HRXWL85AP
+DEVELOPMENT_TEAM =
 ENABLE_PREVIEWS = YES
 GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_CFBundleDisplayName = Prowl Mirror
+// The app uses only the TLS and CryptoKit encryption that iOS provides, which is exempt.
+INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO
+INFOPLIST_KEY_LSApplicationCategoryType = public.app-category.developer-tools
 INFOPLIST_KEY_NSCameraUsageDescription = Scan a Prowl Host pairing code to connect.
 INFOPLIST_KEY_NSLocalNetworkUsageDescription = Connect to your Prowl Host to mirror terminal panes.
 INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES
@@ -24,3 +28,12 @@ SWIFT_EMIT_LOC_STRINGS = YES
 SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES
 SWIFT_VERSION = 6.0
 TARGETED_DEVICE_FAMILY = 1,2
+
+// The first Keychain group stays the app's own, so credentials saved before push support
+// (without an explicit group) are still found; the second is shared with extensions
+// (docs-ai 095). The Info.plist keys add what GENERATE_INFOPLIST_FILE cannot.
+CODE_SIGN_ENTITLEMENTS = Config/App.entitlements
+INFOPLIST_FILE = Config/App-Info.plist
+
+// Personal settings such as DEVELOPMENT_TEAM; see Config/Local.xcconfig.template.
+#include? "../../../Config/Local.xcconfig"

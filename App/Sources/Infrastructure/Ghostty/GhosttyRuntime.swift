@@ -26,6 +26,15 @@ final class GhosttyRuntime {
   // direct way to trigger app-level actions without threading the instance
   // through SwiftUI's environment or reducers.
   static weak var shared: GhosttyRuntime?
+  // A callback from another thread reaches the main queue with an unretained runtime or app
+  // pointer. A test can release its runtime before that block runs, so check that the pointer
+  // is still live before using it.
+  //
+  // The sets are reachable from a non-isolated deinit (see below), which the macOS 15
+  // compatibility fix requires, so they are guarded by a lock instead of the main actor.
+  private nonisolated static let liveBitsLock = NSLock()
+  private nonisolated(unsafe) static var liveRuntimeBits: Set<UInt> = []
+  private nonisolated(unsafe) static var liveAppBits: Set<UInt> = []
 
   final class SurfaceReference {
     let surface: ghostty_surface_t
@@ -62,6 +71,9 @@ final class GhosttyRuntime {
   var runtimeOverrideSignature = ""
   var onConfigChange: (() -> Void)?
   var onQuit: (() -> Void)?
+  /// `splitDividerWidth()` reads a file, and terminal views ask for it in `body`. The outer
+  /// optional is nil until the file was read for the current config.
+  private var cachedSplitDividerWidth: CGFloat??
 
   init(initialColorScheme: ColorScheme? = nil, configSource: GhosttyConfigSource = .ghosttyDefault) {
     self.configSource = configSource
@@ -103,12 +115,24 @@ final class GhosttyRuntime {
       preconditionFailure("ghostty_app_new failed")
     }
     self.app = app
+    Self.liveBitsLock.withLock {
+      Self.liveRuntimeBits.insert(UInt(bitPattern: Unmanaged.passUnretained(self).toOpaque()))
+      Self.liveAppBits.insert(UInt(bitPattern: app))
+    }
     if let initialColorScheme {
       setColorScheme(initialColorScheme)
     }
 
     Self.shared = self
     registerNotificationObservers()
+  }
+
+  static func isLive(runtimeBits: UInt) -> Bool {
+    liveBitsLock.withLock { liveRuntimeBits.contains(runtimeBits) }
+  }
+
+  static func isLive(appBits: UInt) -> Bool {
+    liveBitsLock.withLock { liveAppBits.contains(appBits) }
   }
 
   var appliedColorSchemeForTesting: ColorScheme? {
@@ -200,6 +224,7 @@ final class GhosttyRuntime {
   // `assumeIsolated` would trap.
   #if compiler(>=6.2)
     nonisolated deinit {
+      Self.unregisterLiveBits(runtime: self, app: app)
       let center = NotificationCenter.default
       for observer in observers {
         center.removeObserver(observer)
@@ -213,6 +238,7 @@ final class GhosttyRuntime {
     }
   #else
     deinit {
+      Self.unregisterLiveBits(runtime: self, app: app)
       let center = NotificationCenter.default
       for observer in observers {
         center.removeObserver(observer)
@@ -225,6 +251,15 @@ final class GhosttyRuntime {
       }
     }
   #endif
+
+  private nonisolated static func unregisterLiveBits(runtime: GhosttyRuntime, app: ghostty_app_t?) {
+    liveBitsLock.withLock {
+      liveRuntimeBits.remove(UInt(bitPattern: Unmanaged.passUnretained(runtime).toOpaque()))
+      if let app {
+        liveAppBits.remove(UInt(bitPattern: app))
+      }
+    }
+  }
 
   func setAppFocus(_ focused: Bool) {
     if let app {
@@ -296,6 +331,7 @@ final class GhosttyRuntime {
   func setConfigSource(_ source: GhosttyConfigSource) {
     guard source != configSource else { return }
     configSource = source
+    cachedSplitDividerWidth = nil
     reloadAppConfig()
     // The theme fallback compares the app appearance with the new config's background.
     if let currentColorScheme {
@@ -340,6 +376,8 @@ final class GhosttyRuntime {
       ghostty_config_free(existing)
     }
     self.config = config
+    // A new config can come from an edited file, so read the divider width again.
+    cachedSplitDividerWidth = nil
   }
 
   func applyAppKeybindArguments(_ keybindArguments: [String]) {
@@ -448,7 +486,7 @@ final class GhosttyRuntime {
     do {
       try contents.write(to: url, atomically: true, encoding: .utf8)
     } catch {
-      ghosttyLogger.warning("Failed to write CJK font fallback file: \(error.localizedDescription)")
+      ghosttyLogger.warning("Failed to write CJK font fallback file", error: error)
       return
     }
     url.path.withCString { path in
@@ -462,7 +500,7 @@ final class GhosttyRuntime {
     do {
       try terminalProgramOverrides(version: appVersion).write(to: url, atomically: true, encoding: .utf8)
     } catch {
-      ghosttyLogger.warning("Failed to write TERM_PROGRAM override file: \(error.localizedDescription)")
+      ghosttyLogger.warning("Failed to write TERM_PROGRAM override file", error: error)
       return
     }
     url.path.withCString { path in
@@ -581,7 +619,12 @@ final class GhosttyRuntime {
   /// so we layer a `prowl-split-divider-width = N` directive on top of the
   /// user's existing Ghostty config to avoid carrying another fork patch.
   func splitDividerWidth() -> CGFloat? {
-    Self.parseProwlSplitDividerWidth(at: configSource.editableFilePath)
+    if let cachedSplitDividerWidth {
+      return cachedSplitDividerWidth
+    }
+    let width = Self.parseProwlSplitDividerWidth(at: configSource.editableFilePath)
+    cachedSplitDividerWidth = .some(width)
+    return width
   }
 
   nonisolated static func ghosttyConfigPath() -> String? {

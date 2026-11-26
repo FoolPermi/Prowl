@@ -24,7 +24,7 @@ struct RepositorySettingsFeatureTests {
     settings.customTitle = "Workflow Repo"
     let store = TestStore(
       initialState: RepositorySettingsFeature.State(
-        rootURL: rootURL,
+        location: .local(rootURL),
         repositoryID: "repo-id",
         repositoryKind: .git,
         settings: settings,
@@ -40,6 +40,32 @@ struct RepositorySettingsFeatureTests {
           name: "Workflow Repo",
           rootURL: rootURL))
     }
+  }
+
+  @Test(.dependencies) func branchRefFailureKeepsTheDefaultBaseRef() async {
+    let rootURL = URL(filePath: "/tmp/settings-refs-\(UUID().uuidString)")
+    let store = TestStore(
+      initialState: RepositorySettingsFeature.State(
+        location: .local(rootURL), repositoryKind: .git, settings: .default, userSettings: .default)
+    ) {
+      RepositorySettingsFeature()
+    } withDependencies: {
+      $0.settingsFileStorage = SettingsTestStorage().storage
+      $0.settingsFileURL = rootURL.appending(path: "settings.json")
+      $0.repositoryLocalSettingsStorage = RepositoryLocalSettingsTestStorage().storage
+      $0.gitClient.isBareRepository = { _ in false }
+      $0.gitClient.branchRefs = { _ in
+        throw GitClientError.commandFailed(command: "git for-each-ref", message: "private settings diagnostic")
+      }
+      $0.gitClient.automaticWorktreeBaseRef = { _ in "origin/main" }
+    }
+    store.exhaustivity = .off
+
+    await store.send(.task)
+    await store.receive(\.branchDataLoaded)
+    #expect(store.state.isBranchDataLoaded)
+    #expect(store.state.branchOptions == ["origin/main"])
+    #expect(store.state.defaultWorktreeBaseRef == "origin/main")
   }
 
   @Test(.dependencies) func plainFolderTaskLoadsWithoutGitRequests() async throws {
@@ -82,7 +108,7 @@ struct RepositorySettingsFeatureTests {
 
     let store = TestStore(
       initialState: RepositorySettingsFeature.State(
-        rootURL: rootURL,
+        location: .local(rootURL),
         repositoryKind: .plain,
         settings: .default,
         userSettings: .default
@@ -125,7 +151,7 @@ struct RepositorySettingsFeatureTests {
 
   @Test func plainFolderVisibilityHidesGitOnlySections() {
     let state = RepositorySettingsFeature.State(
-      rootURL: URL(fileURLWithPath: "/tmp/folder"),
+      location: .local(URL(fileURLWithPath: "/tmp/folder")),
       repositoryKind: .plain,
       settings: .default,
       userSettings: .default
@@ -147,7 +173,7 @@ struct RepositorySettingsFeatureTests {
 
     let store = TestStore(
       initialState: RepositorySettingsFeature.State(
-        rootURL: rootURL,
+        location: .local(rootURL),
         repositoryKind: .plain,
         settings: .default,
         userSettings: .default
@@ -191,7 +217,7 @@ struct RepositorySettingsFeatureTests {
     let localStorage = RepositoryLocalSettingsTestStorage()
     let store = TestStore(
       initialState: RepositorySettingsFeature.State(
-        rootURL: rootURL,
+        location: .local(rootURL),
         repositoryKind: .plain,
         settings: .default,
         userSettings: .default
@@ -233,7 +259,7 @@ struct RepositorySettingsFeatureTests {
 
     let store = TestStore(
       initialState: RepositorySettingsFeature.State(
-        rootURL: rootURL,
+        location: .local(rootURL),
         repositoryKind: .plain,
         settings: .default,
         userSettings: .default
@@ -268,7 +294,7 @@ struct RepositorySettingsFeatureTests {
 
     let store = TestStore(
       initialState: RepositorySettingsFeature.State(
-        rootURL: rootURL,
+        location: .local(rootURL),
         repositoryKind: .plain,
         settings: .default,
         userSettings: .default
@@ -323,7 +349,7 @@ struct RepositorySettingsFeatureTests {
 
     let store = TestStore(
       initialState: RepositorySettingsFeature.State(
-        rootURL: rootURL,
+        location: .local(rootURL),
         repositoryKind: .git,
         settings: .default,
         userSettings: .default

@@ -2,6 +2,7 @@ import ConcurrencyExtras
 import DependenciesTestSupport
 import Foundation
 import GhosttyKit
+import IdentifiedCollections
 import ProwlCLIShared
 import Testing
 
@@ -18,7 +19,7 @@ struct WorktreeTerminalManagerTests {
       id: otherRoot.path, name: "removed", detail: "", workingDirectory: otherRoot, repositoryRootURL: otherRoot)
     _ = manager.state(for: removed)
 
-    manager.prune(keeping: [], preservingRepositoryIDs: [failed.repositoryRootURL.path])
+    manager.prune(keeping: [], preservingRepositoryIDs: [failed.repositoryLocalURL!.path])
     #expect(manager.stateIfExists(for: failed.id) === original)
     #expect(manager.stateIfExists(for: removed.id) == nil)
 
@@ -26,6 +27,65 @@ struct WorktreeTerminalManagerTests {
     #expect(manager.stateIfExists(for: failed.id) === original)
     manager.prune(keeping: [])
     #expect(manager.stateIfExists(for: failed.id) == nil)
+  }
+
+  @Test func prunePreservesFailedRepositorySessionsWhenOnlyATrailingSlashDiffers() {
+    // A failed repository's ID comes from its entry path, without the slash that
+    // path URLs add while the directory exists.
+    let manager = WorktreeTerminalManager(runtime: GhosttyRuntime())
+    let root = URL(fileURLWithPath: "/tmp/prowl-prune-\(UUID().uuidString)/", isDirectory: true)
+    let worktree = Worktree(
+      id: root.path(percentEncoded: false), name: "main", detail: "", workingDirectory: root, repositoryRootURL: root)
+    let original = manager.state(for: worktree)
+
+    manager.prune(keeping: [], preservingRepositoryIDs: [PathPolicy.trimmingTrailingSlashes(root.path)])
+
+    #expect(manager.stateIfExists(for: worktree.id) === original)
+    manager.prune(keeping: [])
+  }
+
+  @Test func profileLaunchInARemoteWorktreeIsRefusedBeforeAStateExists() async {
+    let manager = WorktreeTerminalManager(runtime: GhosttyRuntime())
+    let worktree = RemoteRepositoryFixtures.gitRepository().worktrees[0]
+    let plan = AgentProfileLaunchPlan(
+      profileID: UUID(),
+      profileName: "Codex",
+      runtime: .codex,
+      invocation: AgentInvocation(executable: "codex", arguments: []),
+      commandEnvironment: [],
+      placement: .tab,
+      splitDirection: .right,
+      surfaceEnvironment: [:],
+      dedicatedHome: nil
+    )
+    let request = AgentProfileLaunchRequest(plan: plan, placement: .tab(background: false))
+    let expected = AgentProfileLaunchError.unavailable(.remoteFolder(.profileLaunch))
+
+    let prepared = await manager.prepareAgentProfileLaunch(request, in: worktree)
+    let launched = manager.launchAgentProfile(request, in: worktree)
+
+    #expect(prepared.failure == expected)
+    #expect(launched.failure == expected)
+    #expect(manager.stateIfExists(for: worktree.id) == nil)
+  }
+
+  /// A remote folder gets no plain local shell from any entry point: every tab passes the
+  /// remote branch (docs-ai 084 C3b), which needs the host profile; a script never reaches a
+  /// local shell (C3c).
+  @Test func aRemoteWorktreeGetsNoLocalTab() {
+    let manager = WorktreeTerminalManager(runtime: GhosttyRuntime())
+    let worktree = RemoteRepositoryFixtures.gitRepository().worktrees[0]
+    let state = manager.state(for: worktree)
+    state.remoteTerminalStagerForTesting = RemoteTerminalStager(
+      profile: { _ in nil },
+      stage: { _, _ in
+        Issue.record("nothing may be staged")
+        return ""
+      })
+
+    #expect(state.createTab(setupScript: "echo setup") == nil)
+    #expect(state.runScript("echo run") == nil)
+    #expect(state.tabManager.tabs.isEmpty)
   }
 
   @Test func buffersEventsUntilStreamCreated() async {
@@ -178,7 +238,7 @@ struct WorktreeTerminalManagerTests {
       profileName: "Reviewer",
       runtime: .claude,
       invocation: AgentInvocation(executable: ":", arguments: []),
-      commandEnvironmentTokens: [],
+      commandEnvironment: [],
       placement: .split,
       splitDirection: .right,
       surfaceEnvironment: [:],
@@ -237,7 +297,7 @@ struct WorktreeTerminalManagerTests {
       profileName: "Codex",
       runtime: .codex,
       invocation: AgentInvocation(executable: "codex", arguments: []),
-      commandEnvironmentTokens: [],
+      commandEnvironment: [],
       placement: .split,
       splitDirection: .right,
       surfaceEnvironment: [:],
@@ -269,7 +329,7 @@ struct WorktreeTerminalManagerTests {
       profileName: "Codex",
       runtime: .codex,
       invocation: AgentInvocation(executable: "codex", arguments: ["Prompt"]),
-      commandEnvironmentTokens: [],
+      commandEnvironment: [],
       placement: .tab,
       splitDirection: .right,
       surfaceEnvironment: [AgentProfileLaunchPlanner.promptCarrierName: "Prompt"],
@@ -307,7 +367,7 @@ struct WorktreeTerminalManagerTests {
       profileName: "Codex",
       runtime: .codex,
       invocation: AgentInvocation(executable: "codex", arguments: ["Prompt"]),
-      commandEnvironmentTokens: [],
+      commandEnvironment: [],
       placement: .tab,
       splitDirection: .right,
       surfaceEnvironment: [AgentProfileLaunchPlanner.promptCarrierName: "Prompt"],
@@ -350,7 +410,7 @@ struct WorktreeTerminalManagerTests {
       profileName: "Codex",
       runtime: .codex,
       invocation: AgentInvocation(executable: "codex", arguments: ["Prompt"]),
-      commandEnvironmentTokens: [],
+      commandEnvironment: [],
       placement: .tab,
       splitDirection: .right,
       surfaceEnvironment: [AgentProfileLaunchPlanner.promptCarrierName: "Prompt"],
@@ -378,7 +438,7 @@ struct WorktreeTerminalManagerTests {
       profileName: "Codex",
       runtime: .codex,
       invocation: AgentInvocation(executable: "codex", arguments: ["Prompt"]),
-      commandEnvironmentTokens: [],
+      commandEnvironment: [],
       placement: .tab,
       splitDirection: .right,
       surfaceEnvironment: [AgentProfileLaunchPlanner.promptCarrierName: "Prompt"],
@@ -390,7 +450,7 @@ struct WorktreeTerminalManagerTests {
         argumentValues: [1: "notify=[]"]
       ),
       resources: AgentHookResources(bundledCLIPath: "/bundle/prowl", socketPath: "/tmp/prowl.sock"),
-      launchCWD: worktree.workingDirectory,
+      launchCWD: worktree.localURL!,
       token: "token",
       nativeEvents: ["agent-turn-complete": .turnEnded],
       coveredEvents: [.turnEnded]
@@ -405,15 +465,15 @@ struct WorktreeTerminalManagerTests {
     let target = TabResolvedTarget(
       worktreeID: worktree.id,
       worktreeName: worktree.name,
-      worktreePath: worktree.workingDirectory.path,
-      worktreeRootPath: worktree.repositoryRootURL.path,
+      worktreePath: worktree.localURL!.path,
+      worktreeRootPath: worktree.repositoryLocalURL!.path,
       worktreeKind: "git",
       tabID: launched.tabID.rawValue.uuidString,
       tabTitle: "Codex",
       tabSelected: true,
       paneID: launched.surfaceID.uuidString,
       paneTitle: "codex",
-      paneCWD: worktree.workingDirectory.path,
+      paneCWD: worktree.localURL!.path,
       paneFocused: true
     )
 
@@ -828,16 +888,17 @@ struct WorktreeTerminalManagerTests {
     #expect(restored.isTitleLocked == false)
   }
 
-  @Test func restoreLayoutSnapshotFailClosedClearsSnapshotWhenWorktreeMissing() async {
+  @Test func restoreLayoutSnapshotFailClosedClearsSnapshotWhenSnapshotIsInvalid() async {
     let clearCount = LockIsolated(0)
+    let worktree = makeWorktree()
     let snapshot = TerminalLayoutSnapshotPayload(
       worktrees: [
         TerminalLayoutSnapshotPayload.SnapshotWorktree(
-          worktreeID: "/tmp/repo/wt-1",
-          selectedTabID: "F96839F5-1371-4841-9E41-49124D918A67",
+          worktreeID: worktree.id,
+          selectedTabID: nil,
           tabs: [
             TerminalLayoutSnapshotPayload.SnapshotTab(
-              tabID: "F96839F5-1371-4841-9E41-49124D918A67",
+              tabID: "not-a-uuid",
               title: nil,
               icon: nil,
               splitRoot: .leaf(surfaceID: "9B2F6D8C-44A4-42C5-8F9E-962108301901")
@@ -859,7 +920,7 @@ struct WorktreeTerminalManagerTests {
     )
     let stream = manager.eventStream()
 
-    await manager.restoreLayoutSnapshot(from: [])
+    await manager.restoreLayoutSnapshot(from: [worktree])
 
     let event = await nextEvent(stream) { event in
       if case .layoutRestoreFailed = event {
@@ -872,7 +933,7 @@ struct WorktreeTerminalManagerTests {
     #expect(event == .layoutRestoreFailed(message: "Saved terminal layout was invalid and has been reset"))
   }
 
-  @Test func restoreLayoutSnapshotSkipsMissingWorktreesWhenAllowed() async throws {
+  @Test func restoreLayoutSnapshotSkipsMissingWorktrees() async throws {
     let clearCount = LockIsolated(0)
     let available = makeWorktree()
     let missingID = "/tmp/missing/main"
@@ -908,7 +969,7 @@ struct WorktreeTerminalManagerTests {
     )
     let stream = manager.eventStream()
 
-    await manager.restoreLayoutSnapshot(from: [available], allowsMissingWorktrees: true)
+    await manager.restoreLayoutSnapshot(from: [available])
 
     let event = await nextEvent(stream) { event in
       switch event {
@@ -944,6 +1005,114 @@ struct WorktreeTerminalManagerTests {
     #expect(event == .layoutRestored(selectedWorktreeID: nil))
   }
 
+  @Test func provisionalRestoreWaitsWhenCachedListLacksASavedWorktree() async throws {
+    let directory = try makeTemporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let listed = makeWorktree(id: directory.path(percentEncoded: false))
+    let created = makeWorktree(id: "/tmp/repo/created-after-cache")
+    let snapshot = TerminalLayoutSnapshotPayload(
+      selectedWorktreeID: created.id,
+      worktrees: [singleTabSnapshot(listed.id), singleTabSnapshot(created.id)]
+    )
+    let loadCount = LockIsolated(0)
+    let manager = WorktreeTerminalManager(
+      runtime: GhosttyRuntime(),
+      layoutPersistence: TerminalLayoutPersistenceClient(
+        loadSnapshot: {
+          loadCount.withValue { $0 += 1 }
+          return snapshot
+        },
+        saveSnapshot: { _ in true },
+        clearSnapshot: { true }
+      )
+    )
+    let stream = manager.eventStream()
+
+    await manager.restoreLayoutSnapshot(from: [listed], isProvisional: true)
+
+    // Restoring now would drop the tabs of the worktree that the cache does not list.
+    #expect(manager.stateIfExists(for: listed.id) == nil)
+
+    await manager.restoreLayoutSnapshot(from: [listed, created])
+
+    let event = await nextEvent(stream) { event in
+      switch event {
+      case .layoutRestored, .layoutRestoreFailed: true
+      default: false
+      }
+    }
+    #expect(event == .layoutRestored(selectedWorktreeID: created.id))
+    #expect(manager.stateIfExists(for: listed.id)?.tabManager.tabs.count == 1)
+    #expect(manager.stateIfExists(for: created.id)?.tabManager.tabs.count == 1)
+    #expect(loadCount.value == 1)
+  }
+
+  @Test func provisionalRestoreWaitsWhenSavedDirectoryIsGone() async {
+    let gone = makeWorktree(id: "/tmp/prowl-missing-\(UUID().uuidString)")
+    let snapshot = TerminalLayoutSnapshotPayload(worktrees: [singleTabSnapshot(gone.id)])
+    let manager = WorktreeTerminalManager(
+      runtime: GhosttyRuntime(),
+      layoutPersistence: TerminalLayoutPersistenceClient(
+        loadSnapshot: { snapshot },
+        saveSnapshot: { _ in true },
+        clearSnapshot: { true }
+      )
+    )
+
+    await manager.restoreLayoutSnapshot(from: [gone], isProvisional: true)
+
+    #expect(manager.stateIfExists(for: gone.id) == nil)
+  }
+
+  @Test func provisionalRestoreSettlesAndIgnoresTheFinalRequest() async throws {
+    let directory = try makeTemporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let listed = makeWorktree(id: directory.path(percentEncoded: false))
+    let snapshot = TerminalLayoutSnapshotPayload(
+      selectedWorktreeID: listed.id,
+      worktrees: [singleTabSnapshot(listed.id)]
+    )
+    let manager = WorktreeTerminalManager(
+      runtime: GhosttyRuntime(),
+      layoutPersistence: TerminalLayoutPersistenceClient(
+        loadSnapshot: { snapshot },
+        saveSnapshot: { _ in true },
+        clearSnapshot: { true }
+      )
+    )
+    let stream = manager.eventStream()
+
+    await manager.restoreLayoutSnapshot(from: [listed], isProvisional: true)
+
+    let event = await nextEvent(stream) { event in
+      switch event {
+      case .layoutRestored, .layoutRestoreFailed: true
+      default: false
+      }
+    }
+    #expect(event == .layoutRestored(selectedWorktreeID: listed.id))
+    let restored = try #require(manager.stateIfExists(for: listed.id))
+    let tabIDs = restored.tabManager.tabs.map(\.id)
+    #expect(tabIDs.count == 1)
+
+    // The live load asks again; the restored layout must stay as it is.
+    await manager.restoreLayoutSnapshot(from: [listed])
+
+    #expect(manager.stateIfExists(for: listed.id) === restored)
+    #expect(restored.tabManager.tabs.map(\.id) == tabIDs)
+  }
+
+  @Test func firstUnrestorableWorktreeIDAcceptsListedExistingDirectories() throws {
+    let directory = try makeTemporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let listed = makeWorktree(id: directory.path(percentEncoded: false))
+    let payload = TerminalLayoutSnapshotPayload(worktrees: [singleTabSnapshot(listed.id)])
+
+    #expect(WorktreeTerminalManager.firstUnrestorableWorktreeID(in: payload, availableWorktrees: [listed]) == nil)
+    #expect(
+      WorktreeTerminalManager.firstUnrestorableWorktreeID(in: payload, availableWorktrees: []) == listed.id)
+  }
+
   @Test func persistLayoutSnapshotWithoutTabsClearsSnapshot() async {
     let clearCount = LockIsolated(0)
     let saveCount = LockIsolated(0)
@@ -966,6 +1135,314 @@ struct WorktreeTerminalManagerTests {
 
     #expect(saveCount.value == 0)
     #expect(clearCount.value == 1)
+  }
+
+  /// A remote folder's tabs are saved with their host (docs-ai 084 C5), and a selected remote
+  /// folder is the payload's selection.
+  @Test func aRemoteFolderIsSavedWithItsHost() async throws {
+    let saved = LockIsolated<[TerminalLayoutSnapshotPayload]>([])
+    let manager = WorktreeTerminalManager(
+      runtime: GhosttyRuntime(),
+      layoutPersistence: TerminalLayoutPersistenceClient(
+        loadSnapshot: { nil },
+        saveSnapshot: { payload in
+          saved.withValue { $0.append(payload) }
+          return true
+        },
+        clearSnapshot: { true }
+      ),
+      skipsSurfaceCreationForTesting: true
+    )
+    let local = makeWorktree()
+    _ = try #require(manager.state(for: local).createTab())
+    let remote = RemoteRepositoryFixtures.gitRepository().worktrees[0]
+    let remoteState = manager.state(for: remote)
+    remoteState.remoteTerminalStagerForTesting = RemoteTerminalStager(
+      profile: { _ in
+        HostProfile(
+          id: RemoteRepositoryFixtures.hostProfileID, alias: "mini", recipe: SSHConnectionRecipe(destination: "mini"),
+          connectionKey: ConnectionKey(user: "dev", hostname: "mini"))
+      },
+      stage: { _, launch in "/home/dev/.cache/prowl/launch/\(launch.nonce)/launch.sh" })
+    _ = try #require(remoteState.createTab())
+    manager.handleCommand(.setSelectedWorktreeID(remote.id))
+
+    await manager.persistLayoutSnapshot()
+
+    let payload = try #require(saved.value.last)
+    #expect(Set(payload.worktrees.map(\.worktreeID)) == [local.id, remote.id])
+    #expect(payload.selectedWorktreeID == remote.id)
+    #expect(payload.isValid)
+    let remoteLeaf = try #require(payload.worktrees.first { $0.worktreeID == remote.id }?.tabs.first?.splitRoot)
+    #expect(remoteLeaf.remote?.hostProfileID == RemoteRepositoryFixtures.hostProfileID.uuidString.lowercased())
+    #expect(remoteLeaf.cwdPath == nil)
+    let localLeaf = try #require(payload.worktrees.first { $0.worktreeID == local.id }?.tabs.first?.splitRoot)
+    #expect(localLeaf.remote == nil)
+  }
+
+  /// A remote folder's saved layout waits until its terminals open (docs-ai 084 C5): a folder
+  /// that does not load (its host is unreachable) or cannot restore yet never drops the local
+  /// layout, and its saved layout stays in the next save.
+  @Test(.timeLimit(.minutes(1))) func aRemoteFolderThatCannotRestoreIsSkipped() async throws {
+    let local = makeWorktree()
+    let remote = RemoteRepositoryFixtures.gitRepository().worktrees[0]
+    let missing = RemoteRepositoryFixtures.gitRepository(path: "/home/dev/gone").worktrees[0]
+    func snapshot(_ worktree: Worktree, remote: Bool) -> TerminalLayoutSnapshotPayload.SnapshotWorktree {
+      let tabID = UUID().uuidString
+      return .init(
+        worktreeID: worktree.id, selectedTabID: tabID,
+        tabs: [
+          .init(
+            tabID: tabID, title: nil, customTitle: nil, icon: nil,
+            splitRoot: .leaf(
+              surfaceID: UUID().uuidString,
+              remote: remote
+                ? .init(hostProfileID: RemoteRepositoryFixtures.hostProfileID.uuidString, cwdPath: nil) : nil))
+        ])
+    }
+    let payload = TerminalLayoutSnapshotPayload(
+      selectedWorktreeID: local.id,
+      worktrees: [snapshot(local, remote: false), snapshot(remote, remote: true), snapshot(missing, remote: true)])
+    let manager = WorktreeTerminalManager(
+      runtime: GhosttyRuntime(),
+      layoutPersistence: TerminalLayoutPersistenceClient(
+        loadSnapshot: { payload }, saveSnapshot: { _ in true }, clearSnapshot: { true }),
+      skipsSurfaceCreationForTesting: true
+    )
+    manager.state(for: remote).remoteTerminalStagerForTesting = RemoteTerminalStager(
+      profile: { _ in nil }, stage: { _, _ in "" })
+    let stream = manager.eventStream()
+
+    await manager.restoreLayoutSnapshot(from: [local, remote])
+
+    let event = await nextEvent(stream) { if case .layoutRestored = $0 { true } else { false } }
+    #expect(event == .layoutRestored(selectedWorktreeID: local.id))
+    #expect(manager.state(for: local).tabManager.tabs.count == 1)
+    #expect(manager.state(for: remote).tabManager.tabs.isEmpty)
+    #expect(manager.state(for: remote).pendingLayoutSnapshot == payload.worktrees[1])
+    // Opening it fails without its host profile; its layout is still kept.
+    manager.state(for: remote).ensureInitialTab(focusing: false)
+    #expect(manager.state(for: remote).pendingLayoutSnapshot == nil)
+    let saved = LockIsolated<TerminalLayoutSnapshotPayload?>(nil)
+    let saving = WorktreeTerminalManager(
+      runtime: GhosttyRuntime(),
+      layoutPersistence: TerminalLayoutPersistenceClient(
+        loadSnapshot: { payload },
+        saveSnapshot: {
+          saved.setValue($0)
+          return true
+        }, clearSnapshot: { true }),
+      skipsSurfaceCreationForTesting: true)
+    await saving.restoreLayoutSnapshot(from: [local])
+    await saving.persistLayoutSnapshot()
+    #expect(saved.value.map { Set($0.worktrees.map(\.worktreeID)) } == [local.id, remote.id, missing.id])
+  }
+
+  private static let remoteProfile = HostProfile(
+    id: RemoteRepositoryFixtures.hostProfileID, alias: "mini", recipe: SSHConnectionRecipe(destination: "mini"),
+    connectionKey: ConnectionKey(user: "dev", hostname: "mini"))
+
+  private func remoteLayout(
+    _ worktree: Worktree, cwd: String, repositoryID: String? = nil
+  ) -> TerminalLayoutSnapshotPayload.SnapshotWorktree {
+    let tabID = UUID().uuidString
+    return .init(
+      worktreeID: worktree.id, selectedTabID: tabID,
+      tabs: [
+        .init(
+          tabID: tabID, title: "app 1", customTitle: nil, icon: nil,
+          splitRoot: .leaf(
+            surfaceID: UUID().uuidString,
+            remote: .init(hostProfileID: RemoteRepositoryFixtures.hostProfileID.uuidString, cwdPath: cwd)))
+      ],
+      repositoryID: repositoryID)
+  }
+
+  /// A restored remote layout whose panes still stage is saved as it was, not as its
+  /// unstarted tabs, and its directories on the host stay (docs-ai 084 C5).
+  @Test(.timeLimit(.minutes(1))) func aRemoteLayoutStagingAtQuitIsSavedAsItWas() async throws {
+    let remote = RemoteRepositoryFixtures.gitRepository().worktrees[0]
+    let layout = remoteLayout(remote, cwd: "/home/dev/app/api")
+    let saved = LockIsolated<TerminalLayoutSnapshotPayload?>(nil)
+    let manager = WorktreeTerminalManager(
+      runtime: GhosttyRuntime(),
+      layoutPersistence: TerminalLayoutPersistenceClient(
+        loadSnapshot: { TerminalLayoutSnapshotPayload(worktrees: [layout]) },
+        saveSnapshot: {
+          saved.setValue($0)
+          return true
+        }, clearSnapshot: { true }),
+      skipsSurfaceCreationForTesting: true)
+    let (gate, _) = AsyncStream<Void>.makeStream()
+    let state = manager.state(for: remote)
+    state.remoteTerminalStagerForTesting = RemoteTerminalStager(
+      profile: { _ in Self.remoteProfile },
+      stage: { _, _ in
+        for await _ in gate {}
+        return ""
+      })
+    await manager.restoreLayoutSnapshot(from: [remote])
+    state.ensureInitialTab(focusing: false)
+    #expect(state.tabManager.tabs.count == 1)
+
+    await manager.persistLayoutSnapshot()
+
+    #expect(saved.value?.worktrees == [layout])
+  }
+
+  /// A remote pane that starts replaces the folder's saved layout, also for the folder's next
+  /// empty open (docs-ai 084 C5).
+  @Test(.timeLimit(.minutes(1))) func aStartedRemotePaneReplacesTheSavedLayout() async throws {
+    let remote = RemoteRepositoryFixtures.gitRepository().worktrees[0]
+    let layout = remoteLayout(remote, cwd: "/home/dev/app")
+    let saved = LockIsolated<TerminalLayoutSnapshotPayload?>(nil)
+    let manager = WorktreeTerminalManager(
+      runtime: GhosttyRuntime(),
+      layoutPersistence: TerminalLayoutPersistenceClient(
+        loadSnapshot: { TerminalLayoutSnapshotPayload(worktrees: [layout]) },
+        saveSnapshot: {
+          saved.setValue($0)
+          return true
+        }, clearSnapshot: { true }),
+      skipsSurfaceCreationForTesting: true)
+    let state = manager.state(for: remote)
+    state.remoteTerminalStagerForTesting = RemoteTerminalStager(
+      profile: { _ in Self.remoteProfile },
+      stage: { _, launch in "/home/dev/.cache/prowl/launch/\(launch.nonce)/launch.sh" })
+    await manager.restoreLayoutSnapshot(from: [remote])
+
+    let tabID = try #require(state.createTab())
+    let surface = try #require(state.trees[tabID]?.root?.leftmostLeaf())
+    await waitUntil { surface.surfaceCreationArmed }
+
+    #expect(state.pendingLayoutSnapshot == nil)
+    await manager.persistLayoutSnapshot()
+    #expect(saved.value?.worktrees.first?.tabs.map(\.tabID) == [tabID.rawValue.uuidString])
+  }
+
+  /// A remote folder that never loaded and that the user removes from its failed row loses
+  /// its saved layout; another one that never loaded keeps it (docs-ai 084 C5).
+  @Test func aRemovedUnloadedRemoteFolderDropsItsSavedLayout() async throws {
+    let gone = RemoteRepositoryFixtures.gitRepository(path: "/home/dev/gone").worktrees[0]
+    let later = RemoteRepositoryFixtures.gitRepository(path: "/home/dev/later").worktrees[0]
+    let payload = TerminalLayoutSnapshotPayload(
+      worktrees: [remoteLayout(gone, cwd: "/home/dev/gone"), remoteLayout(later, cwd: "/home/dev/later")])
+    let saved = LockIsolated<TerminalLayoutSnapshotPayload?>(nil)
+    let manager = WorktreeTerminalManager(
+      runtime: GhosttyRuntime(),
+      layoutPersistence: TerminalLayoutPersistenceClient(
+        loadSnapshot: { payload },
+        saveSnapshot: {
+          saved.setValue($0)
+          return true
+        }, clearSnapshot: { true }),
+      skipsSurfaceCreationForTesting: true)
+    await manager.restoreLayoutSnapshot(from: [])
+
+    manager.handleCommand(.discardSavedLayout(repositoryID: gone.id))
+    await manager.persistLayoutSnapshot()
+
+    #expect(saved.value?.worktrees.map(\.worktreeID) == [later.id])
+  }
+
+  /// Removing a remote git repository that never loaded also drops the saved layouts of its
+  /// linked worktrees, found by the repository each layout names (docs-ai 084 C5).
+  @Test func aRemovedUnloadedRepositoryDropsItsLinkedWorktreeLayouts() async throws {
+    let repository = RemoteRepositoryFixtures.gitRepository(path: "/home/dev/app")
+    let main = repository.worktrees[0]
+    let linkedID = RepositoryLocation.remote(
+      hostProfileID: RemoteRepositoryFixtures.hostProfileID, path: "/home/dev/.prowl/repos/app/feature"
+    ).id
+    let other = RemoteRepositoryFixtures.gitRepository(path: "/home/dev/other").worktrees[0]
+    let linked = TerminalLayoutSnapshotPayload.SnapshotWorktree(
+      worktreeID: linkedID, selectedTabID: nil,
+      tabs: remoteLayout(main, cwd: "/home/dev/.prowl/repos/app/feature").tabs, repositoryID: repository.id)
+    let payload = TerminalLayoutSnapshotPayload(
+      worktrees: [
+        remoteLayout(main, cwd: "/home/dev/app", repositoryID: repository.id), linked,
+        remoteLayout(other, cwd: "/home/dev/other", repositoryID: other.repositoryLocation.id),
+      ])
+    let saved = LockIsolated<TerminalLayoutSnapshotPayload?>(nil)
+    let manager = WorktreeTerminalManager(
+      runtime: GhosttyRuntime(),
+      layoutPersistence: TerminalLayoutPersistenceClient(
+        loadSnapshot: { payload },
+        saveSnapshot: {
+          saved.setValue($0)
+          return true
+        }, clearSnapshot: { true }),
+      skipsSurfaceCreationForTesting: true)
+    await manager.restoreLayoutSnapshot(from: [])
+
+    manager.handleCommand(.discardSavedLayout(repositoryID: repository.id))
+    await manager.persistLayoutSnapshot()
+
+    #expect(saved.value?.worktrees.map(\.worktreeID) == [other.id])
+  }
+
+  /// A remote worktree's saved layout names its repository; a local one names none.
+  @Test func aRemoteLayoutNamesItsRepository() {
+    let repository = RemoteRepositoryFixtures.gitRepository(path: "/home/dev/app")
+    let state = WorktreeTerminalState(
+      runtime: GhosttyRuntime(), worktree: repository.worktrees[0], skipsSurfaceCreationForTesting: true)
+    state.remoteTerminalStagerForTesting = RemoteTerminalStager(
+      profile: { _ in Self.remoteProfile }, stage: { _, _ in "" })
+    _ = state.createTab()
+    let local = WorktreeTerminalState(
+      runtime: GhosttyRuntime(), worktree: makeWorktree(), skipsSurfaceCreationForTesting: true)
+    _ = local.createTab()
+
+    #expect(state.makeLayoutSnapshotWorktree()?.repositoryID == repository.id)
+    #expect(local.makeLayoutSnapshotWorktree()?.repositoryID == nil)
+  }
+
+  /// A removed remote folder's saved layout goes with it; one that never loaded stays
+  /// (docs-ai 084 C5).
+  @Test func aRemovedRemoteFolderDropsItsSavedLayout() async throws {
+    let local = makeWorktree()
+    let remote = RemoteRepositoryFixtures.gitRepository().worktrees[0]
+    let unloaded = RemoteRepositoryFixtures.gitRepository(path: "/home/dev/later").worktrees[0]
+    let payload = TerminalLayoutSnapshotPayload(
+      worktrees: [remoteLayout(remote, cwd: "/home/dev/app"), remoteLayout(unloaded, cwd: "/home/dev/later")])
+    let saved = LockIsolated<TerminalLayoutSnapshotPayload?>(nil)
+    let manager = WorktreeTerminalManager(
+      runtime: GhosttyRuntime(),
+      layoutPersistence: TerminalLayoutPersistenceClient(
+        loadSnapshot: { payload },
+        saveSnapshot: {
+          saved.setValue($0)
+          return true
+        }, clearSnapshot: { true }),
+      skipsSurfaceCreationForTesting: true)
+    await manager.restoreLayoutSnapshot(from: [local, remote])
+
+    manager.prune(keeping: [local.id])
+    await manager.persistLayoutSnapshot()
+
+    #expect(saved.value?.worktrees.map(\.worktreeID) == [unloaded.id])
+  }
+
+  private func singleTabSnapshot(_ worktreeID: Worktree.ID) -> TerminalLayoutSnapshotPayload.SnapshotWorktree {
+    let tabID = UUID().uuidString
+    return TerminalLayoutSnapshotPayload.SnapshotWorktree(
+      worktreeID: worktreeID,
+      selectedTabID: tabID,
+      tabs: [
+        TerminalLayoutSnapshotPayload.SnapshotTab(
+          tabID: tabID,
+          title: nil,
+          icon: nil,
+          splitRoot: .leaf(surfaceID: UUID().uuidString)
+        )
+      ]
+    )
+  }
+
+  private func makeTemporaryDirectory() throws -> URL {
+    let directory = FileManager.default.temporaryDirectory.appending(
+      path: "prowl-restore-\(UUID().uuidString)", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    return directory
   }
 
   private func makeWorktree(
@@ -1117,5 +1594,12 @@ private final class FocusChanger {
   func change() {
     calls += 1
     action()
+  }
+}
+
+extension Result {
+  fileprivate var failure: Failure? {
+    guard case .failure(let error) = self else { return nil }
+    return error
   }
 }

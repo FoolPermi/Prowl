@@ -33,6 +33,8 @@ make bump-version                # Bump version (date-based YYYY.M.DD) and creat
 
 Debug builds are ad-hoc signed by default, so building needs no certificate. An ad-hoc signature's designated requirement is its cdhash, which changes on every rebuild, so macOS re-asks for Desktop/Documents/Downloads access from Prowl Debug — and from the commands running in its panes — after each build. If your worktrees live in those folders, set `PROWL_DEVELOPMENT_TEAM=<Team ID>` (environment or `Config/Secrets.env`) and `make build-app` / `make test` sign the Debug app and test host with your Apple Development identity instead; the Team ID is the certificate's OU, not the ID in parentheses after your name. With it set, replace the `CODE_SIGNING_*` settings in ad-hoc `xcodebuild test` invocations like the one below with `DEVELOPMENT_TEAM=<Team ID>` so the test host keeps the same signature.
 
+A team chosen in Xcode's Signing & Capabilities is lost whenever Tuist regenerates the projects. To keep yours when building from Xcode (the Mac app, or the iOS mirror on a device), copy `Config/Local.xcconfig.template` to `Config/Local.xcconfig` (ignored by Git) and set `DEVELOPMENT_TEAM` there; every target includes it last.
+
 The Xcode projects are not in Git. [Tuist](https://tuist.dev) generates `Prowl.xcworkspace` (the macOS app and the iOS mirror client) from `Workspace.swift`, `App/Project.swift`, `Mirror/iOS/Project.swift`, and the build settings in `App/Config/*.xcconfig`. The `make` targets generate it when it is absent or older than these files. To change a target, a dependency, a build setting, or a scheme, edit the manifest or the xcconfig file, never the generated project. Source folders are synchronized folders, so a new source file needs no manifest change. The package lockfile is `.package.resolved`; always build with `-workspace Prowl.xcworkspace`.
 
 Run a single test class or method (after `make generate`):
@@ -127,7 +129,7 @@ Reducer ← .terminalEvent(Event) ← AsyncStream<Event>
 ## Code Guidelines
 
 - Target macOS 15.0+, built with Xcode 16.4+ (Swift 6.1) or Xcode 26+. Liquid Glass, the macOS 26 toolbar APIs, and Foundation Models need the macOS 26 SDK and runtime: route Liquid Glass and toolbar APIs through `App/Sources/Support/LiquidGlassSupport.swift` (gated by `PROWL_LIQUID_GLASS`, defined from the selected SDK) and Foundation Models through `#if canImport(FoundationModels)` plus `@available(macOS 26.0, *)`
-- Dependencies in `App/Project.swift` and `CLI/Package.swift` are pinned to exact versions whose manifests build with Swift 6.1. Do not loosen them to `from:` and do not bump them past the toolchain floor in `docs-ai/083-macos-15-support/000-plan.md`.
+- Dependencies in `App/Project.swift` and `CLI/Package.swift` are pinned to exact versions whose manifests build with Swift 6.1. Do not loosen them to `from:` and do not bump them past the toolchain floor in `docs-ai/099-macos-15-support/000-plan.md`.
 - Before doing a big feature or when planning, consult with pfw (pointfree) skills on TCA, Observable best practices first.
 - Use `@ObservableState` for TCA feature state; use `@Observable` for non-TCA shared stores; never `ObservableObject`
 - Always mark `@Observable` classes with `@MainActor`
@@ -139,8 +141,8 @@ Reducer ← .terminalEvent(Event) ← AsyncStream<Event>
 - Avoid `GeometryReader` when `containerRelativeFrame()` or `visualEffect()` would work
 - Do not use NSNotification to communicate between reducers.
 - Prefer `@Shared` directly in reducers for app storage and shared settings; do not introduce new dependency clients solely to wrap `@Shared`.
-- Use `ProwlLogger` for all logging. Never use `print()` or `os.Logger` directly. `ProwlLogger` prints in DEBUG and uses `os.Logger` in release.
-- UI copy is localized (`docs-ai/070-app-localization/000-plan.md`). Write it so the compiler can extract it: a literal passed straight to SwiftUI (`Text("…")`, `.help("…")`), `String(localized: "…")` when you need a `String`, and a `LocalizedStringKey` or `LocalizedStringResource` parameter for a helper that takes copy. Write long copy as one multi-line literal, not a `+` chain. Do not translate during feature work: the `sync-l10n` skill adds translations and removes unused entries at release time. Tests run in English (pinned in the scheme), so assert on literal English copy.
+- Use `ProwlLogger` for all logging. Never use `print()` or `os.Logger` directly. `ProwlLogger` prints in DEBUG and uses `os.Logger` in release. Release logs show the message as public data, so never interpolate an error or its description: pass it to `warning(_:error:)`, or pass error text to `warning(_:privateDetail:)`. SwiftLint rule `public_error_in_log` enforces this.
+- UI copy is localized (`docs-ai/070-app-localization/000-plan.md`). Write it so the compiler can extract it: a literal passed straight to SwiftUI (`Text("…")`, `.help("…")`), `String(localized: "…")` when you need a `String`, a `String.LocalizationValue` parameter for a helper that turns copy into a `String`, and a `LocalizedStringKey` or `LocalizedStringResource` parameter for a helper that passes copy straight to SwiftUI. Never call `String(localized:)` with a `LocalizedStringResource`: on macOS 26 each call parses the whole strings table again (#1074). Write long copy as one multi-line literal, not a `+` chain. Do not translate during feature work: the `sync-l10n` skill adds translations and removes unused entries at release time. Tests run in English (pinned in the scheme), so assert on literal English copy.
 
 ### Formatting & Linting
 

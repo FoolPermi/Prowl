@@ -56,6 +56,7 @@ struct SettingsFeature {
     var dimUnfocusedSplits: Bool
     var autoShowActiveAgentsPanel: Bool
     var showActiveAgentTabTitles: Bool
+    var showActiveAgentNames: Bool
     var showActiveAgentStatusInShelf: Bool
     var agentIslandOnlyShowWithAgents: Bool
     var agentIslandEnabled: Bool
@@ -76,8 +77,12 @@ struct SettingsFeature {
     var externalDiffToolID: String
     var ghosttyConfigPath: String?
     var remoteAgentDetection: RemoteAgentDetectionConsent
+    var remoteMirrorEnabled: Bool
+    var remoteMirrorStartsHostOnLaunch: Bool
     var externalDiffCustomCommand: String
     var detectRepositoryIconsAutomatically: Bool
+    var showSidebarChangeCounts: Bool
+    var activeAgentsSortOrder: ActiveAgentsSortOrder
     var cliInstallStatus: CLIInstallStatus = .notInstalled
     var cliInstallShowAlert: Bool = true
     /// Whether this app instance is listening for `prowl` (docs-ai 063 D1); refreshed with the
@@ -140,6 +145,7 @@ struct SettingsFeature {
       dimUnfocusedSplits = settings.dimUnfocusedSplits
       autoShowActiveAgentsPanel = settings.autoShowActiveAgentsPanel
       showActiveAgentTabTitles = settings.showActiveAgentTabTitles
+      showActiveAgentNames = settings.showActiveAgentNames
       showActiveAgentStatusInShelf = settings.showActiveAgentStatusInShelf
       agentIslandOnlyShowWithAgents = settings.agentIslandOnlyShowWithAgents
       agentIslandEnabled = settings.agentIslandEnabled
@@ -157,8 +163,12 @@ struct SettingsFeature {
       externalDiffToolID = settings.externalDiffToolID
       externalDiffCustomCommand = settings.externalDiffCustomCommand
       detectRepositoryIconsAutomatically = settings.detectRepositoryIconsAutomatically
+      showSidebarChangeCounts = settings.showSidebarChangeCounts
+      activeAgentsSortOrder = settings.activeAgentsSortOrder
       ghosttyConfigPath = settings.ghosttyConfigPath
       remoteAgentDetection = settings.remoteAgentDetection
+      remoteMirrorEnabled = settings.remoteMirrorEnabled
+      remoteMirrorStartsHostOnLaunch = settings.remoteMirrorStartsHostOnLaunch
     }
 
     var displayedArchivedAutoDeletePeriod: AutoDeletePeriod? {
@@ -213,6 +223,7 @@ struct SettingsFeature {
         dimUnfocusedSplits: dimUnfocusedSplits,
         autoShowActiveAgentsPanel: autoShowActiveAgentsPanel,
         showActiveAgentTabTitles: showActiveAgentTabTitles,
+        showActiveAgentNames: showActiveAgentNames,
         showActiveAgentStatusInShelf: showActiveAgentStatusInShelf,
         agentIslandOnlyShowWithAgents: agentIslandOnlyShowWithAgents,
         agentIslandEnabled: agentIslandEnabled,
@@ -231,8 +242,12 @@ struct SettingsFeature {
       settings.externalDiffToolID = externalDiffToolID
       settings.externalDiffCustomCommand = externalDiffCustomCommand
       settings.detectRepositoryIconsAutomatically = detectRepositoryIconsAutomatically
+      settings.showSidebarChangeCounts = showSidebarChangeCounts
+      settings.activeAgentsSortOrder = activeAgentsSortOrder
       settings.ghosttyConfigPath = ghosttyConfigPath
       settings.remoteAgentDetection = remoteAgentDetection
+      settings.remoteMirrorEnabled = remoteMirrorEnabled
+      settings.remoteMirrorStartsHostOnLaunch = remoteMirrorStartsHostOnLaunch
       return settings
     }
   }
@@ -374,6 +389,7 @@ struct SettingsFeature {
         state.dimUnfocusedSplits = normalizedSettings.dimUnfocusedSplits
         state.autoShowActiveAgentsPanel = normalizedSettings.autoShowActiveAgentsPanel
         state.showActiveAgentTabTitles = normalizedSettings.showActiveAgentTabTitles
+        state.showActiveAgentNames = normalizedSettings.showActiveAgentNames
         state.showActiveAgentStatusInShelf = normalizedSettings.showActiveAgentStatusInShelf
         state.agentIslandOnlyShowWithAgents = normalizedSettings.agentIslandOnlyShowWithAgents
         state.agentIslandEnabled = normalizedSettings.agentIslandEnabled
@@ -392,8 +408,12 @@ struct SettingsFeature {
         state.externalDiffCustomCommand = normalizedSettings.externalDiffCustomCommand
         state.canvasDefaultLayout = normalizedSettings.canvasDefaultLayout
         state.detectRepositoryIconsAutomatically = normalizedSettings.detectRepositoryIconsAutomatically
+        state.showSidebarChangeCounts = normalizedSettings.showSidebarChangeCounts
+        state.activeAgentsSortOrder = normalizedSettings.activeAgentsSortOrder
         state.ghosttyConfigPath = normalizedSettings.ghosttyConfigPath
         state.remoteAgentDetection = normalizedSettings.remoteAgentDetection
+        state.remoteMirrorEnabled = normalizedSettings.remoteMirrorEnabled
+        state.remoteMirrorStartsHostOnLaunch = normalizedSettings.remoteMirrorStartsHostOnLaunch
         state.syncGlobalDefaults(from: normalizedSettings)
         return .send(.delegate(.settingsChanged(normalizedSettings)))
 

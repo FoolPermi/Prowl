@@ -7,21 +7,90 @@ import ProwlCLIShared
 enum SplitCreationError: Error, Equatable, Sendable {
   case anchorNotFound(UUID)
   case insertionFailed
+  /// The remote folder's host profile is missing (docs-ai 084 C4).
+  case remoteFolder
 }
 
 extension WorktreeTerminalState {
-  /// Types `text` into an agent pane and presses Enter. `AgentComposerProfile` decides, per runtime
-  /// and purpose, whether Enter waits for the paste echo. `isLive` is checked again before Enter.
+  /// Types `text` into an agent pane and presses Enter. The agent's `AgentComposerAdapter`
+  /// decides, per purpose, whether Enter waits for the paste echo. `isLive` is checked again
+  /// before Enter.
   func submitAgentLine(
     _ text: String, surfaceID: UUID, purpose: AgentLinePurpose,
     isLive: @escaping @MainActor () -> Bool = { true }
   ) async -> AgentLineSubmission {
     guard isLive(), let surface = surfaces[surfaceID] else { return .notInserted }
-    if purpose == .dispatch, dispatchInputProtection(surfaceID: surfaceID) != nil { return .notInserted }
+    if purpose == .dispatch, dispatchInputProtection(surfaceID: surfaceID, delivering: text) != nil {
+      return .notInserted
+    }
+    return await deliverLine(text, surface: surface, surfaceID: surfaceID, purpose: purpose, isLive: isLive)
+  }
+
+  /// `agents.input` and `agents dispatch` (docs-ai 090): the input box must be clear, or, under
+  /// `replace` or `discard`, hold a draft the agent can clear. That draft is stashed or killed the
+  /// agent's own way and the box re-read as empty before the line goes in; the receipt carries
+  /// the draft.
+  func deliverAgentInput(
+    _ text: String, surfaceID: UUID, policy: AgentDraftPolicy,
+    isLive: @escaping @MainActor () -> Bool = { true }
+  ) async -> AgentLineOutcome {
+    guard isLive(), let surface = surfaces[surfaceID] else { return .notInserted }
+    if let refusal = dispatchInputProtection(surfaceID: surfaceID, delivering: text, policy: policy) {
+      return .refused(refusal)
+    }
+    var replaced: AgentReplacedDraftPayload?
+    if policy != .refuse, let adapter = composerAdapter(for: surfaceID),
+      case .draft(let draft)? = composerReading(of: surface, adapter: adapter),
+      !resumesUnsentLine(text, composer: draft.text, surfaceID: surfaceID, surface: surface, adapter: adapter)
+    {
+      let clearing = AgentComposerClearing(
+        observe: { [weak self, weak surface] in
+          guard isLive(), let self, let surface, self.surfaces[surfaceID] === surface,
+            self.composerAdapter(for: surfaceID)?.agent == adapter.agent
+          else { return nil }
+          return .init(
+            reading: self.composerReading(of: surface, adapter: adapter), hasMarkedText: surface.hasMarkedText(),
+            editingRevision: surface.lastEditingAt, inputGeneration: surface.inputGeneration)
+        },
+        press: { [weak self] in self?.sendKeyToken($0, in: surfaceID) == true },
+        plan: adapter.plan(for: draft, policy: policy), agentName: adapter.name)
+      switch await clearing.clear(draft) {
+      case .cleared(let payload): replaced = payload
+      case .refused(let refusal): return .refused(refusal)
+      }
+      // The clearing's own keys moved the local editing stamp, which its guard checked after
+      // every key; only an input method and the box itself are checked again here.
+      guard isLive(), surfaces[surfaceID] === surface else { return .notInserted }
+      if surface.hasMarkedText() {
+        return .refused(
+          AgentInputRefusal(
+            "Host is composing text with an input method. Finish editing before dispatching.",
+            details: .init(reason: .composing)))
+      }
+      guard composerReading(of: surface, adapter: adapter) == .empty else {
+        return .refused(
+          AgentInputRefusal(
+            "\(adapter.name) still shows a draft after clearing. Check the pane on the Mac before retrying.",
+            details: .init(
+              reason: .clearing, draft: draft.payload, replaceable: false,
+              recovery: adapter.plan(for: draft, policy: policy).recovery)))
+      }
+    }
+    switch await deliverLine(text, surface: surface, surfaceID: surfaceID, purpose: .dispatch, isLive: isLive) {
+    case .submitted: return .submitted(replacedDraft: replaced)
+    case .notInserted: return .notInserted
+    case .notSubmitted: return .notSubmitted
+    }
+  }
+
+  private func deliverLine(
+    _ text: String, surface: GhosttySurfaceView, surfaceID: UUID, purpose: AgentLinePurpose,
+    isLive: @escaping @MainActor () -> Bool
+  ) async -> AgentLineSubmission {
     let agent = surfaceAgentStates[surfaceID]?.detectedAgent
-    guard let profile = agent.flatMap(AgentComposerProfile.init(agent:)),
-      let confirmation = profile.pasteConfirmation(for: purpose),
-      confirmation == .required || composerContents(of: surface, profile: profile) == ""
+    guard let adapter = agent.flatMap(AgentComposerAdapters.adapter(for:)),
+      let confirmation = adapter.pasteConfirmation(for: purpose),
+      confirmation == .required || composerReading(of: surface, adapter: adapter) == .empty
     else { return submitDirectly(text, surfaceID: surfaceID, isLive: isLive) }
     let delivery = AgentPromptDelivery(
       observe: { [weak self, weak surface] in
@@ -29,13 +98,19 @@ extension WorktreeTerminalState {
           self.surfaceAgentStates[surfaceID]?.detectedAgent == agent
         else { return nil }
         return .init(
-          composer: self.composerContents(of: surface, profile: profile),
-          editingRevision: surface.lastEditingAt, hasMarkedText: surface.hasMarkedText())
+          composer: self.composerText(of: surface, adapter: adapter),
+          editingRevision: surface.lastEditingAt, hasMarkedText: surface.hasMarkedText(),
+          inputGeneration: surface.inputGeneration)
       },
       insert: { [weak self] in self?.insertCommittedText($0, in: surfaceID) == true },
       submit: { [weak self] in isLive() && self?.submitLine(in: surfaceID) == true },
-      profile: profile)
-    return await delivery.deliver(text)
+      adapter: adapter, unsent: unsentAgentLines[surfaceID],
+      // The text may stay in the box. Remember exactly what Prowl left, so a retry of the same
+      // text can press Enter instead of refusing it as someone's draft.
+      onUnsent: { [weak self] in self?.unsentAgentLines[surfaceID] = $0 })
+    let result = await delivery.deliver(text)
+    if result == .submitted { unsentAgentLines.removeValue(forKey: surfaceID) }
+    return result
   }
 
   private func submitDirectly(
@@ -45,13 +120,43 @@ extension WorktreeTerminalState {
     return submitLine(in: surfaceID) ? .submitted : .notSubmitted
   }
 
-  private func composerContents(of surface: GhosttySurfaceView, profile: AgentComposerProfile) -> String? {
-    surface.readActiveContentsForCLI().flatMap { profile.contents(in: AgentScreenSnapshot(text: $0)) }
+  private func composerAdapter(for surfaceID: UUID) -> (any AgentComposerAdapter)? {
+    surfaceAgentStates[surfaceID]?.detectedAgent.flatMap(AgentComposerAdapters.adapter(for:))
   }
 
-  func dispatchInputProtection(surfaceID: UUID) -> String? {
+  /// The input box as the adapter reads it; nil when the screen cannot be read.
+  private func composerReading(
+    of surface: GhosttySurfaceView, adapter: any AgentComposerAdapter
+  ) -> AgentComposerReading? {
+    surface.readActiveContentsForCLI().map { contents in
+      adapter.read(AgentScreenSnapshot(text: contents)) { surface.readStyledSnapshotForCLI() }
+    }
+  }
+
+  /// The input box text: empty when there is no draft, nil when no input box is recognized.
+  private func composerText(of surface: GhosttySurfaceView, adapter: any AgentComposerAdapter) -> String? {
+    switch composerReading(of: surface, adapter: adapter) {
+    case .empty?: ""
+    case .draft(let draft)?: draft.text
+    case .unrecognized?, nil: nil
+    }
+  }
+
+  private func resumesUnsentLine(
+    _ text: String, composer: String, surfaceID: UUID, surface: GhosttySurfaceView, adapter: any AgentComposerAdapter
+  ) -> Bool {
+    unsentAgentLines[surfaceID]?.resumes(
+      text, composer: composer, inputGeneration: surface.inputGeneration, adapter: adapter) == true
+  }
+
+  /// Why `text` cannot go into the agent's input box now, or nil. Pass `text` so a box that
+  /// already holds it (an earlier delivery left it without Enter) does not count as a draft.
+  /// Under `replace`, a draft the agent can clear is not a refusal either: the delivery clears it.
+  func dispatchInputProtection(
+    surfaceID: UUID, delivering text: String? = nil, policy: AgentDraftPolicy = .refuse
+  ) -> AgentInputRefusal? {
     guard let surface = surfaces[surfaceID] else {
-      return "The target terminal is no longer available."
+      return AgentInputRefusal("The target terminal is no longer available.")
     }
     if let refusal = AgentDispatchInputProtection.refusal(
       hasMarkedText: surface.hasMarkedText(), lastEditingAt: surface.lastEditingAt,
@@ -59,24 +164,25 @@ extension WorktreeTerminalState {
     {
       return refusal
     }
-    let agent = surfaceAgentStates[surfaceID]?.detectedAgent
-    if let profile = agent.flatMap(AgentComposerProfile.init(agent:)) {
-      guard let draft = composerContents(of: surface, profile: profile) else {
-        return "The \(profile.name) input area could not be verified. Check Host before dispatching."
+    guard let adapter = composerAdapter(for: surfaceID) else { return nil }
+    switch composerReading(of: surface, adapter: adapter) {
+    case .unrecognized?, nil:
+      return AgentInputRefusal(
+        "The \(adapter.name) input area could not be verified. Check Host before dispatching.",
+        details: .init(reason: .unrecognized))
+    case .empty?:
+      return nil
+    case .draft(let draft)?:
+      if let text,
+        resumesUnsentLine(text, composer: draft.text, surfaceID: surfaceID, surface: surface, adapter: adapter)
+      {
+        return nil
       }
-      guard draft.isEmpty else {
-        return "\(profile.name) has an existing draft or attachment. Clear it on Host before dispatching."
-      }
+      if adapter.plan(for: draft, policy: policy).isSupported { return nil }
+      return .draft(
+        draft, agentName: adapter.name, plan: adapter.clearPlan(for: draft),
+        discardable: adapter.discardPlan(for: draft).isSupported)
     }
-    if agent == .codex {
-      guard let text = surface.readStyledSnapshotForCLI(),
-        CodexScreenProfile.composerHasNoDraft(styledSnapshot: text)
-      else {
-        return
-          "Codex has a draft, attachment, or an unrecognized input area. Check Host before dispatching."
-      }
-    }
-    return nil
   }
 
   func confirmCloseIfNeeded(
@@ -219,15 +325,26 @@ extension WorktreeTerminalState {
     else {
       return .failure(.anchorNotFound(anchorSurfaceID))
     }
+    // In a remote folder, a split is a new remote pane: the input is its launch's first
+    // command on the host, never typed into a local shell (docs-ai 084 C4).
+    var remoteProfile: HostProfile?
+    if case .remote(let hostProfileID, _) = worktree.location {
+      guard let profile = remoteTerminalStager.profile(hostProfileID) else {
+        onRemoteTerminalFailed?(RepositoryHostError.hostProfileMissing(hostProfileID).localizedDescription)
+        return .failure(.remoteFolder)
+      }
+      remoteProfile = profile
+    }
 
+    let input = initialInput.flatMap { runScriptInput($0) }
     let newSurface = createSurface(
       tabId: tabID,
-      initialInput: initialInput.flatMap { runScriptInput($0) },
+      initialInput: remoteProfile == nil ? input : nil,
       inheritingFromSurfaceId: anchorSurfaceID,
-      workingDirectoryOverride: workingDirectoryOverride,
+      workingDirectoryOverride: remoteProfile.map(Self.localDirectory(for:)) ?? workingDirectoryOverride,
       context: GHOSTTY_SURFACE_CONTEXT_SPLIT,
       additionalEnvironment: additionalEnvironment,
-      defersSurfaceCreation: defersSurfaceCreation
+      defersSurfaceCreation: defersSurfaceCreation || remoteProfile != nil
     )
     do {
       let newTree = try tree.inserting(
@@ -243,6 +360,18 @@ extension WorktreeTerminalState {
         focusSurface(newSurface, in: tabID)
       }
       _ = registerTargetHandle(for: newSurface.id)
+      if let remoteProfile {
+        // The directory is resolved in the launch task (`remoteSplitDirectory`); the folder
+        // stands in when the state is gone.
+        let folder = worktree.location.path
+        startRemoteLaunch(
+          remoteLaunch(surfaceID: newSurface.id, workingDirectory: folder, firstCommand: input),
+          profile: remoteProfile, surfaceID: newSurface.id, tabID: tabID, consumesSetupScript: false
+        ) { [weak self] in
+          await self?.remoteSplitDirectory(anchorSurfaceID: anchorSurfaceID, override: workingDirectoryOverride)
+            ?? folder
+        }
+      }
       return .success(newSurface.id)
     } catch {
       newSurface.closeSurface()
@@ -378,8 +507,16 @@ extension WorktreeTerminalState {
     case .toggleSplitZoom:
       guard tree.isSplit else { return false }
       let newZoomed = (tree.zoomed == targetNode) ? nil : targetNode
+      // Keep focus in the pane's Find field if it has it. If SwiftUI replaces the Find bar for
+      // the new layout, the new field takes the focus.
+      let keepsSearchFieldFocus = targetSurface.isSearchFieldFocused
       updateTree(tree.settingZoomed(newZoomed), for: tabId)
-      focusSurface(targetSurface, in: tabId)
+      if keepsSearchFieldFocus {
+        targetSurface.bridge.state.transitionSearchFocus(.restoreRequested)
+        recordActiveSurface(targetSurface, in: tabId)
+      } else {
+        focusSurface(targetSurface, in: tabId)
+      }
       return true
     }
   }
@@ -479,11 +616,13 @@ extension WorktreeTerminalState {
     )
     let view = GhosttySurfaceView(
       runtime: runtime,
-      workingDirectory: workingDirectoryOverride ?? inherited.workingDirectory ?? worktree.workingDirectory,
+      workingDirectory: workingDirectoryOverride ?? inherited.workingDirectory ?? worktree.localURL,
       initialInput: initialInput,
       fontSize: resolvedFontSize,
       context: context,
-      environment: worktree.scriptEnvironment.merging(additionalEnvironment) { _, patched in patched },
+      // A remote folder's paths are on its host: the launcher exports them there (C3b).
+      environment: (worktree.location.localURL == nil ? [:] : worktree.scriptEnvironment)
+        .merging(additionalEnvironment) { _, patched in patched },
       skipsSurfaceCreationForTesting: skipsSurfaceCreationForTesting,
       failsSurfaceCreationForTesting: failsSurfaceCreationForTesting,
       defersSurfaceCreation: defersSurfaceCreation
@@ -743,6 +882,7 @@ extension WorktreeTerminalState {
 
   func recordActiveSurface(_ surface: GhosttySurfaceView, in tabId: TerminalTabID) {
     focusedSurfaceIdByTab[tabId] = surface.id
+    applyFocusedAgentIcon(surfaceID: surface.id, tabId: tabId)
     markAgentSeen(surfaceID: surface.id)
     markNotificationsRead(forSurfaceID: surface.id)
     updateTabTitle(for: tabId)
@@ -761,6 +901,7 @@ extension WorktreeTerminalState {
     surfaces.removeValue(forKey: surfaceID)
     launchProfilesBySurface.removeValue(forKey: surfaceID)
     launchHookRegistrationsBySurface.removeValue(forKey: surfaceID)
+    forgetRemoteLaunch(surfaceID: surfaceID)
     surfaceRunningStartedAtById.removeValue(forKey: surfaceID)
     autoCloseSurfaceIds.remove(surfaceID)
     pendingCustomCommands.removeValue(forKey: surfaceID)
@@ -1013,7 +1154,9 @@ extension WorktreeTerminalState {
       forgetSurface(view.id)
       return true
     }
-    let retain = retainForUndo && undoCloseTimeout > .zero && !view.childProcessHasExited
+    // A remote pane that still waits for its launcher has no surface to bring back (C4).
+    let retain =
+      retainForUndo && undoCloseTimeout > .zero && !view.childProcessHasExited && !isAwaitingRemoteLaunch(view.id)
     let wasFocused = focusedSurfaceIdByTab[tabId] == view.id
     let nextSurface = wasFocused ? tree.focusTargetAfterClosing(node) : nil
     let newTree = tree.removing(node)

@@ -1,10 +1,13 @@
+import Clocks
 import ComposableArchitecture
+import DependenciesTestSupport
 import Foundation
 import IdentifiedCollections
 import Testing
 
 @testable import Prowl
 
+@Suite(.dependency(\.continuousClock, ImmediateClock()))
 @MainActor
 struct RepositoriesFeatureWorkspaceEditingTests {
   @Test func promptRequestedReadsMetadataFromDiskAndPresentsEditor() async throws {
@@ -147,7 +150,7 @@ struct RepositoriesFeatureWorkspaceEditingTests {
     initialState.repositories = [
       Repository(id: repositoryID, rootURL: rootURL, name: "Before", kind: .plain, worktrees: [], workspace: loaded)
     ]
-    initialState.repositoryRoots = [rootURL]
+    initialState.repositoryRoots = [.local(rootURL)]
     initialState.workspaceEditor = WorkspaceEditorFeature.State(
       editing: loaded, rootURL: rootURL, repositoryID: repositoryID)
     let store = TestStore(initialState: initialState) {
@@ -212,7 +215,7 @@ struct RepositoriesFeatureWorkspaceEditingTests {
     initialState.repositories = [
       Repository(id: repositoryID, rootURL: rootURL, name: "Cleanup", kind: .plain, worktrees: [], workspace: loaded)
     ]
-    initialState.repositoryRoots = [rootURL]
+    initialState.repositoryRoots = [.local(rootURL)]
     initialState.workspaceEditor = WorkspaceEditorFeature.State(
       editing: loaded, rootURL: rootURL, repositoryID: repositoryID)
     let store = TestStore(initialState: initialState) {
@@ -268,7 +271,7 @@ struct RepositoriesFeatureWorkspaceEditingTests {
     initialState.repositories = [
       Repository(id: repositoryID, rootURL: rootURL, name: "Branches", kind: .plain, worktrees: [], workspace: loaded)
     ]
-    initialState.repositoryRoots = [rootURL]
+    initialState.repositoryRoots = [.local(rootURL)]
     initialState.workspaceEditor = WorkspaceEditorFeature.State(
       editing: loaded, rootURL: rootURL, repositoryID: repositoryID)
     let deleteAttempts = LockIsolated(0)
@@ -310,7 +313,9 @@ struct RepositoriesFeatureWorkspaceEditingTests {
     // The save is committed; the branch that was explicitly requested but
     // not deleted must still be surfaced to the user.
     #expect(ProjectWorkspace.load(from: rootURL)?.repositories.map(\.id) == ["app"])
-    #expect(store.state.alert != nil)
+    let message = try #require(store.state.alert?.message.map { String(state: $0) })
+    #expect(message.contains("git branch -D feature/api"))
+    #expect(message.contains("checked out elsewhere"))
   }
 
   @Test func saveWorkspaceFailureKeepsEditorOpenWithMessage() async throws {

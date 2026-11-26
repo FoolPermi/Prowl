@@ -266,7 +266,11 @@ extension WorktreeTerminalState {
   ) -> RemoteAgentContext? {
     guard origin != .local else { return nil }
     let known = stabilized != .unknown && remotePaneTrackers[surfaceID]?.tmuxScreen() != .unavailable
-    return remote?.context(now: now, stateKnown: known)
+    var context = remote?.context(now: now, stateKnown: known)
+    let alias = remoteHostAlias(surfaceID: surfaceID)
+    context?.hostAlias = alias
+    context?.hostProfileID = alias == nil ? nil : remoteLaunchOriginBySurface[surfaceID]?.hostProfileID
+    return context
   }
 
   private func pollScreen(
@@ -302,7 +306,11 @@ extension WorktreeTerminalState {
     // A live-but-idle agent is polled every 300 ms and `detectState` re-splits,
     // lowercases, and scans the whole screen each time; skipping that for
     // identical text is the bulk of steady-state detection cost.
-    return (activeText, cachedScreenDetection(forSurfaceID: surfaceID, agent: agent, text: activeText))
+    let scan = cachedScreenDetection(forSurfaceID: surfaceID, agent: agent, text: activeText)
+    return (
+      activeText,
+      Self.corroboratedScreenDetection(scan, agent: agent, title: view.bridge.state.title)
+    )
   }
 
   private static func processGeneration(_ identified: IdentifiedAgentProcess?) -> AgentProcessGeneration? {
@@ -350,7 +358,15 @@ extension WorktreeTerminalState {
   private func observeRemoteAgent(
     job: ForegroundJob?, localIdentified: IdentifiedAgentProcess?, surfaceID: UUID, now: Date
   ) -> RemotePaneTracker.Observation? {
-    switch remoteAgentDetectionMode {
+    let foregroundSSH = job.flatMap { localIdentified == nil ? Self.foregroundSSH($0) : nil }
+    // A pane that Prowl opened in a remote folder needs no consent: adding the folder was
+    // the consent (docs-ai 084 D2). The kill switch still applies.
+    // A probe gap (no job read) changes no binding.
+    let origin =
+      job == nil
+      ? remoteLaunchOriginBySurface[surfaceID].flatMap { $0.ssh == nil || $0.sessionEnded ? nil : $0 }
+      : activeRemoteLaunchOrigin(surfaceID: surfaceID, foregroundSSH: foregroundSSH)
+    switch remoteAgentDetectionMode(consent: origin == nil ? remoteAgentDetectionConsent : .enabled) {
     case .enabled:
       break
     case .disabled:
@@ -360,14 +376,14 @@ extension WorktreeTerminalState {
     case .awaitingConsent:
       retireRemotePaneTracker(surfaceID: surfaceID)
       setRemoteIndicator(nil, surfaceID: surfaceID)
-      if let job, localIdentified == nil, let ssh = Self.foregroundSSH(job) {
+      if let ssh = foregroundSSH {
         askRemoteAgentConsent(surfaceID: surfaceID, ssh: ssh)
       }
       return nil
     }
     let tracker: RemotePaneTracker
-    if let job {
-      guard localIdentified == nil, let ssh = Self.foregroundSSH(job) else {
+    if job != nil {
+      guard let ssh = foregroundSSH else {
         // The `ssh` left the foreground: its next tracker starts a new interval.
         if let ssh = remotePaneTrackers[surfaceID]?.ssh {
           remoteFenceHistoryBySurface[surfaceID]?[ssh]?.leftForeground = true
@@ -376,7 +392,7 @@ extension WorktreeTerminalState {
         reconcileRemoteIndicator(foregroundSSH: nil, observation: nil, surfaceID: surfaceID, now: now)
         return nil
       }
-      tracker = remotePaneTracker(surfaceID: surfaceID, ssh: ssh)
+      tracker = remotePaneTracker(surfaceID: surfaceID, ssh: ssh, recipe: origin?.recipe)
     } else {
       // A probe gap (no job read) is not evidence of a foreground change: an existing
       // tracker keeps observing, and a missing one waits for the next real sample.
@@ -407,9 +423,11 @@ extension WorktreeTerminalState {
   ) {
     let current = surfaces[surfaceID]?.bridge.state.remoteIndicator
     if let foregroundSSH, let observation {
-      let issue = RemotePaneIndicator.issue(observation.correlation)
+      let issue = RemotePaneIndicator.issue(
+        observation.correlation, hostHidesShellEnvironment: observation.hostHidesShellEnvironment)
       if observation.connection != nil || issue != nil {
-        let host = observation.connection?.label ?? String(localized: "Remote host")
+        let host =
+          remoteHostAlias(surfaceID: surfaceID) ?? observation.connection?.label ?? String(localized: "Remote host")
         setRemoteIndicator(.connected(host: host, ssh: foregroundSSH, issue: issue), surfaceID: surfaceID)
         return
       }
@@ -461,7 +479,7 @@ extension WorktreeTerminalState {
     histories[history.ssh] = history
     if histories.count > 1 {
       histories = histories.filter { ssh, _ in
-        ssh == history.ssh || ProcessDetection.processStartDate(pid: ssh.pid) == ssh.startedAt
+        ssh == history.ssh || ssh.isRunning
       }
     }
     remoteFenceHistoryBySurface[surfaceID] = histories
@@ -506,8 +524,10 @@ extension WorktreeTerminalState {
 
   /// The pane's tracker for `ssh`, created (with the retained fence history) when the pane
   /// has none for that generation.
+  /// A pane that Prowl opened in a remote folder gives its stored `recipe`; any other `ssh`
+  /// is parsed from its command line.
   private func remotePaneTracker(
-    surfaceID: UUID, ssh: (generation: LocalProcessGeneration, arguments: [String])
+    surfaceID: UUID, ssh: (generation: LocalProcessGeneration, arguments: [String]), recipe: SSHConnectionRecipe?
   ) -> RemotePaneTracker {
     if let existing = remotePaneTrackers[surfaceID] {
       if existing.ssh == ssh.generation { return existing }
@@ -517,8 +537,9 @@ extension WorktreeTerminalState {
     retireRemotePaneTracker(surfaceID: surfaceID)
     let tracker = RemotePaneTracker(
       surfaceID: surfaceID, ssh: ssh.generation,
-      invocation: SSHInvocation.parse(
-        ssh.arguments, workingDirectory: ProcessDetection.currentDirectory(pid: ssh.generation.pid)),
+      invocation: recipe.map(SSHInvocation.supported)
+        ?? SSHInvocation.parse(
+          ssh.arguments, workingDirectory: ProcessDetection.currentDirectory(pid: ssh.generation.pid)),
       fenceHistory: remoteFenceHistoryBySurface[surfaceID]?[ssh.generation],
       source: remoteSnapshotSourceForTesting ?? .live,
       uptime: remoteUptimeForTesting ?? { ProcessInfo.processInfo.systemUptime }
@@ -531,24 +552,26 @@ extension WorktreeTerminalState {
   }
 
   /// The terminal's own foreground `ssh` and its arguments (without `argv[0]`), with the
-  /// generation that its tracker belongs to. An `ssh` that another `ssh` of the job started
-  /// (the `-W` transport of `-J`, or one under a `ProxyCommand` shell) is never it.
+  /// generation that its tracker belongs to. SSH started by Git, a file-transfer tool, or
+  /// another SSH (ProxyJump or ProxyCommand) is a transport, not the pane's session.
   nonisolated static func foregroundSSH(
     _ job: ForegroundJob
   ) -> (generation: LocalProcessGeneration, arguments: [String])? {
     func isSSH(_ process: ForegroundProcess) -> Bool { process.argv0 == "ssh" || process.name == "ssh" }
-    func hasSSHAncestor(_ process: ForegroundProcess) -> Bool {
+    func hasTransportAncestor(_ process: ForegroundProcess) -> Bool {
       var parent = process.parentPID
       for _ in job.processes.indices {
         guard let pid = parent, let ancestor = job.processes.first(where: { $0.ref.namespacePID == pid }) else {
           return false
         }
-        if isSSH(ancestor) { return true }
+        if isSSH(ancestor) || ["git", "scp", "sftp", "rsync"].contains(ancestor.argv0 ?? ancestor.name) {
+          return true
+        }
         parent = ancestor.parentPID
       }
       return false
     }
-    for process in job.processes where isSSH(process) && !hasSSHAncestor(process) {
+    for process in job.processes where isSSH(process) && !hasTransportAncestor(process) {
       guard let pid = process.ref.localPID, let arguments = process.arguments,
         let startedAt = ProcessDetection.processStartDate(pid: pid)
       else { continue }
@@ -646,6 +669,29 @@ extension WorktreeTerminalState {
     )
     lastAgentScreenScanBySurface[surfaceID] = scan
     return detection
+  }
+
+  /// The screen verdict after the pane's own out-of-band evidence is applied.
+  ///
+  /// traecli animates a braille spinner into the terminal title while a turn runs
+  /// and drops it when the turn settles, so the title is the one running mark the
+  /// screen cannot lose: a long live-block header clipped to the pane width, a pane
+  /// scrolled into history, and a mid-repaint frame all leave a settled-looking
+  /// composer behind while the turn is still running (docs-ai 099). A lone Idle
+  /// screen verdict must not settle such a turn — the pane would flip to Idle, and
+  /// on an unviewed pane earn a spurious Done badge.
+  ///
+  /// Scoped to Idle: a screen verdict of Working, Blocked, or Unknown already
+  /// carries its own meaning, and a dialog the screen reports stays reported.
+  nonisolated static func corroboratedScreenDetection(
+    _ detection: AgentScreenDetection,
+    agent: DetectedAgent,
+    title: String?
+  ) -> AgentScreenDetection {
+    guard agent == .trae, detection.state == .idle, traeTitleShowsRunningTurn(title) else {
+      return detection
+    }
+    return AgentScreenDetection(state: .working, reason: .titleSpinner)
   }
 
   private func resolvedLaunchProcess(
@@ -919,6 +965,11 @@ extension WorktreeTerminalState {
 
   func activeAgentWorkingDirectory(surfaceID: UUID) -> URL? {
     guard let surface = surfaces[surfaceID] else { return nil }
+    // A remote agent works on its host: its directory is the one the probe read there, never
+    // this pane's local one. Unknown there, it is unknown (docs-ai 084 C4).
+    if surfaceAgentStates[surfaceID]?.agentProcess.map({ $0.origin != .local }) == true {
+      return remotePaneTrackers[surfaceID]?.agentWorkingDirectory.map { URL(fileURLWithPath: $0, isDirectory: true) }
+    }
     // This can run while handling Ghostty callbacks, so use cached Swift state instead of
     // re-entering Ghostty for inherited surface config.
     if let pwd = surface.bridge.state.pwd?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -926,7 +977,7 @@ extension WorktreeTerminalState {
     {
       return URL(fileURLWithPath: pwd, isDirectory: true)
     }
-    return surface.launchWorkingDirectory ?? worktree.workingDirectory
+    return surface.launchWorkingDirectory ?? worktree.localURL
   }
 
   func cleanupAgentDetectionState(forSurfaceId surfaceId: UUID) {
@@ -974,6 +1025,7 @@ extension WorktreeTerminalState {
     agentDetectionWakeRequests.removeAll()
     agentDetectionFreshProbeRequests.removeAll()
     pendingCommandFinishedBySurface.removeAll()
+    agentExitHandoffBySurface.removeAll()
     programStatusStoresBySurface.removeAll()
     programStatusUnmappedAppsLoggedBySurface.removeAll()
     programStatusOriginBySurface.removeAll()

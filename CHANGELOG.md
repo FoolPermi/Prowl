@@ -1,5 +1,177 @@
 # Changelog
 
+## [2026.11.23](https://github.com/onevcat/Prowl/releases/tag/v2026.11.23)
+
+Prowl Mirror brings agent notifications to iPhone and opens long chats faster. Prowl Mirror for iPhone is in TestFlight beta.
+
+### New
+
+- Get an end-to-end encrypted notification on your paired iPhone when an agent needs your input or finishes a turn while you’re away from your Mac. Turn on **Send notifications to paired devices** in **Settings → Remote Mirror** on the Mac, then enable notifications under **Hosts → Notifications** on iPhone.
+- Tap a notification to open the agent’s pane. Notifications are generic by default. Enable **Show Details** to include the tab name and a preview of the agent’s question or reply, including on the lock screen.
+- Start a Claude Code or Codex session with a first message on iPhone and it opens directly in Chat. Claude Code no longer asks for permission to run a Prowl completion command during these sessions.
+
+### Improved
+
+- Mirror uses less bandwidth on iPhone and Mac, especially while the agents list is open or a terminal produces repeated output.
+
+### Fixed
+
+- Long chats reopen faster on iPhone after you’ve been away from the conversation.
+- Claude Code background task updates now appear as one-line notices in Chat, without raw XML or duplicate queued messages.
+- The **Blocked** and **Done** tiles on iPhone now show their full selection borders.
+- VoiceOver now reads the current pairing code after you choose **Refresh Code** in **Add a Device**.
+
+## [2026.11.21](https://github.com/onevcat/Prowl/releases/tag/v2026.11.21)
+
+Prowl keeps long worktree lists compact and can restore your terminal layout sooner at launch.
+
+### New
+
+- Long worktree lists collapse in place, keeping the first three rows visible along with pinned worktrees, the selected worktree, and worktrees with open tabs. Click **Show N More** to expand the list or **Show Less** to collapse it. Prowl remembers your choice per repository.
+- The ⌘⌃↑/↓ and ⌃1–9 shortcuts skip hidden worktrees. The command palette still lists every worktree.
+
+### Improved
+
+- When Prowl can find all your saved worktrees in its cache, it restores your terminal layout while repositories refresh in the background.
+- The sidebar stays in place throughout launch, and the detail pane shows a loading message until your layout is ready. The new loading messages are also available in Simplified Chinese.
+
+## [2026.11.20](https://github.com/onevcat/Prowl/releases/tag/v2026.11.20)
+
+### New
+
+- Review Loop groups findings with the same cause and flags patterns that recur across rounds. Pre-existing issues no longer block a clean review, and when only your decisions remain, the loop stops and lists them first in the summary.
+
+### Fixed
+
+- Fixed a freeze that could occur when switching away from Prowl.
+- Press ⌘F again in a terminal to select the current Find query and type a replacement. Find also preserves text you’re composing with an input method.
+- Antigravity CLI sessions started with Homebrew’s `agy` now appear in Active Agents and `prowl agents`.
+- Prowl now detects when an OMP 19 session ends, both after `omp -p` finishes and when you type `/exit`.
+- When you return to Prowl, line-diff updates now adapt to changes in the size of local repositories without requiring a restart.
+- Release logs now keep error descriptions private, including any command output or credentials those descriptions contain.
+- When macOS denies Prowl access to a folder, the Git error now explains how to grant access in System Settings > Privacy & Security.
+
+## [2026.11.16](https://github.com/onevcat/Prowl/releases/tag/v2026.11.16)
+
+This release is about speed: switching projects and worktrees is more than twice as fast on macOS 26 and over 20% faster on macOS 27, and Shelf book switching is much smoother. It also adds more control over how agents and sidebar details appear.
+
+### Performance
+
+- Opening another project or worktree is now **more than 2× faster on macOS 26** and **over 20% faster on macOS 27**. Prowl no longer re-reads its localized strings on every switch and app activation (a macOS 26 cost that grew with the number of worktrees), and the sidebar now redraws only the rows and sections that actually changed.
+- Bringing Prowl to the front is also noticeably quicker on macOS 26.
+- Shelf book switching is much smoother: spines start moving about twice as soon after you pick a book, and the longest stutter during a switch is roughly a third of what it was. The new terminal appears and takes keyboard focus when the 0.2-second movement ends; quick repeated switches load only the last book.
+- Switching no longer slows down as you add more repositories and worktrees: sidebar sections, rows, and Shelf spines that a switch does not touch are skipped, and toolbar icons are drawn from a cache.
+
+### New
+
+- Sort Active Agents by **Start Time**, **Project**, or **Status** in Settings → Agents → Display. Project groups agents under their project's title in sidebar order; Status puts blocked agents first. Agent Island and the next/previous agent shortcuts follow the same order.
+- Hide the `+N -N` change counts on sidebar rows with Settings → General → Diff Tool → **Show change counts in the sidebar**. Show Diff (⇧⌘Y), the row context menu, and the Command Palette still open the diff.
+- Sidebar rows with a working agent now show the animated bagua indicator used by Active Agents, so agent work stands apart from ordinary command progress. With Reduce Motion enabled, the standard progress indicator is used.
+- The About panel now includes the license terms and third-party notices.
+
+### Improved
+
+- Settings lists repositories in the same order and groups as the sidebar.
+- Setting descriptions now appear as subtitles directly under their controls, instead of as separate rows.
+- The Active Agents panel has a hairline border, so it stays distinct from the sidebar with a custom window tint, and unselected agents are dimmed more so the selected one is easier to spot.
+
+### Fixed
+
+- Agents launched through Happy (`happy-coder`) now appear in Active Agents, with their session names and status.
+- ⌘F now reliably focuses the Find field on the first press, and search text survives toggling Shelf.
+- Clicking the PR number in a sidebar row now selects the worktree instead of opening the browser. Use **Open Pull Request** in the row's context menu or the toolbar PR button to open it.
+- Toolbar capsule buttons now have their own accessibility labels, so VoiceOver names each action correctly.
+
+## [2026.11.13](https://github.com/onevcat/Prowl/releases/tag/v2026.11.13)
+
+This release brings Remote Mirror into Settings as an opt-in alpha, expands control from iPhone, and improves everyday reliability.
+
+### New
+
+- Enable Remote Mirror’s alpha switch in Settings to manage listening, paired devices, and connections to other Macs. Pairing now has separate instructions for iPhone and Mac. The `PROWL_REMOTE_MIRROR=1` launch variable no longer has an effect: turn on **Settings → Remote Mirror → Enable Remote Mirror** instead. The iPhone app is not on the App Store yet.
+- The iOS mirror now groups agents by project and shows conversations with expandable tool details. Start sessions, answer supported permission and question dialogs, send messages while agents work, and run commands at an available shell prompt; use **Answer in Terminal** when a dialog needs terminal keys.
+- Resolve supported Mac drafts from the phone with **Replace and Send** or **Bring Draft Here**. CLI users can choose `prowl agents dispatch --on-draft replace` or `--on-draft discard`; drafts remain protected by default.
+- Press ⌘⌥⇧P to show or hide Agent Island, and customize the shortcut in Settings → Shortcuts. Once Agent Island has been enabled during the current launch, the shortcut also works from other apps.
+- Open folders by dropping them onto Prowl’s empty main area or Dock icon, including when Prowl is not running.
+
+### Fixed
+
+- Fixed iOS mirror reconnection after returning from the background, pairing again without restarting, and a crash when queued messages were consumed. Chat now opens at the latest message, with more reliable scrolling and clearer keyboard controls.
+- Agent input no longer mistakes dim Claude or Codex suggestions for drafts, and wrapped CJK messages submit correctly. Claude conversations and status now follow sessions moved into background jobs.
+- Fixed the left sidebar getting stuck hidden after rapid toggles, and `prowl <path>` failing to add a new folder when bringing Prowl to the foreground.
+
+## [2026.11.2](https://github.com/onevcat/Prowl/releases/tag/v2026.11.2)
+
+OSC 7501 support now covers more agents: Amp, Antigravity, Devin, Droid, and Grok Build.
+
+### New
+
+- Terminal layout restore is now enabled by default, including once for existing users who previously disabled it. Manage it under Settings → General → Terminal Layout; an older saved layout may return on the first launch after upgrading, and turning restore off again keeps it off.
+- Hide agent names in the Active Agents panel by turning off Settings → Agents → Display → Show agent names in agent rows. Rows show the repository name, with the agent name available in the tooltip.
+- Amp, Antigravity, Devin, Droid, and Grok Build now use direct status reports on supported versions to track working, blocked, idle, and completed states.
+
+### Fixed
+
+- Removed worktrees no longer prevent the rest of a terminal layout from restoring. Launching without a saved selection now selects an available worktree or plain folder instead of leaving the detail view empty.
+- Canvas now opens with keyboard focus on the selected tab, and delayed focus requests no longer steal focus from the highlighted card. Setups containing only plain folders can now enter Canvas.
+- Tab icons now follow the detected agent in the focused pane instead of changing with conversation titles. Custom and script-set icons remain unchanged.
+- Fixed `prowl agents dispatch` incorrectly treating idle Devin panes as busy after the first turn.
+
+## [2026.10.31](https://github.com/onevcat/Prowl/releases/tag/v2026.10.31)
+
+Organize projects with sidebar groups and get more control over terminal clipboard access and links.
+
+### New
+
+- Create named, collapsible sidebar groups: right-click an empty sidebar area and choose **New Group**, or choose **Add Project Group** in the add panel. Customize groups with colors, symbols, or images.
+- Drag projects into or out of groups, reorder members, and move entire groups by their headers. Press ⌘⇧L to reveal the selected project, folder, or workspace inside a collapsed group.
+- Right-click an empty sidebar area to add projects, expand or collapse the list, and show or hide Active Agents.
+- Updated the terminal engine to Ghostty 1.4.0.
+
+### Fixed
+
+- Clipboard confirmation settings now work: Prowl asks before potentially unsafe pastes and program clipboard access when configured to do so. Requests from background panes wait until you focus them; Return and Escape cancel or deny.
+- ⌘-clicked terminal links now receive safety checks. Web and email links open directly, other URL schemes require confirmation, and unsafe file targets—including apps and executables—are blocked with an option to copy the link.
+- Fixed SSH failing when Ghostty’s `ssh-env` or `ssh-terminfo` shell integration is enabled.
+- Fixed styled terminal cells without text appearing blank in remote mirror views.
+
+## [2026.10.29](https://github.com/onevcat/Prowl/releases/tag/v2026.10.29)
+
+This release brings SSH remote projects to Prowl and improves Canvas, worktree management, and session reliability.
+
+### New
+
+- Work with projects over SSH, including remote terminals, splits, scripts, and worktree creation. Choose **Add Remote Project** in the add panel, enter a host with key-based authentication, then type a path or use **Browse…** to select a folder on the host. Hosts that ask for a password or a verification code are not supported yet.
+- Remote projects show connection status and refresh Git and pull request information automatically. Saved terminal layouts reconnect when you open the project, without rerunning scripts, and remain saved while the host is unavailable.
+
+### Fixed
+
+- Fixed blank terminal cards when entering Canvas and a Canvas crash on macOS versions before 26.4. Leaving Archived Worktrees now restores your previous view, selection, and Canvas pane focus; unarchiving keeps the list open for further restores.
+- Git operations now use your login shell’s PATH, fixing worktree creation failures involving tools such as `mise` and `git-lfs`. Failure alerts stay open and show clearer errors.
+- Repositories with the same folder name now keep separate settings, with existing settings copied automatically. Repository load failures no longer erase pins, archived entries, or Prowl-created worktree markers.
+- Returning to Prowl now refreshes repositories and change counts reliably. Switching away saves the terminal layout and pauses remote polling, which resumes on return.
+- Fixed Codex workflow commands failing with `SOURCE_REQUIRED` and transcript binding stopping after the pane that started its shared daemon was closed.
+- Git operations and file transfers over SSH no longer trigger remote-agent detection prompts for their transport connections.
+
+## [2026.10.21](https://github.com/onevcat/Prowl/releases/tag/v2026.10.21)
+
+Prowl now detects coding agents that run on another machine over SSH, including inside remote tmux. This release also adds TraeCode CLI support and makes agent status and dispatch waits more reliable.
+
+### New
+
+- **Agents over SSH.** When a pane runs `ssh`, Prowl now shows the agent on the remote host (Linux or macOS) in Active Agents, with its Working, Blocked, and Idle state. Nothing is installed on the host and no shell configuration is changed: Prowl opens its own SSH connection to the same target and runs a read-only probe.
+  - Prowl asks before it opens that connection. At the first `ssh`, choose **Turn On**, **Not Now**, or **Turn Off** in the toolbar status. You can change it later in **Settings › Agents › Display › Detect agents in SSH sessions**.
+  - Agents inside a remote tmux session are detected from the active tmux pane, and their state comes from that pane's screen.
+  - Remote panes show `user@host` in their corner, and their tabs show a network glyph. Active Agents shows the host and the connection health: a remote agent that has not been confirmed for 10 seconds is greyed out with "Last seen … ago", and a warning tells you why a host cannot be read.
+  - Remote agents are for monitoring. `prowl agents dispatch` and workflow roles do not accept them yet.
+- Added TraeCode CLI (`traecli`) support with agent status, approval and question detection, and completion notifications. Select **TraeCode CLI** in an Agent Profile to configure launches and an optional dedicated home for account isolation.
+
+### Fixed
+
+- Claude Code now shows Idle when its turn ends with background shells still running, so new dispatches and idle waits can proceed.
+- Fixed Codex dispatch waits ending early because of unrelated temporary sessions or missing recent completion events. Completion evidence is also kept when the assigned agent exits.
+- Fixed misaligned Model and Reasoning Effort fields in Agent Profile settings on macOS 27.
+
 ## [2026.10.17](https://github.com/onevcat/Prowl/releases/tag/v2026.10.17)
 
 ### Improved

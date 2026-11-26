@@ -99,7 +99,8 @@ for Canvas-specific behavior.
 - **Click a Blocked or Done cell** to bring Prowl forward and focus that agent's exact worktree,
   tab, and pane.
 - **The roster** lists every entry with the same rows, ordering, Workflow badges, and context menu
-  as the [Active Agents panel](active-agents.md) and its **Run Workflow** menu.
+  as the [Active Agents panel](active-agents.md) and its **Run Workflow** menu. It follows the
+  panel's **Sort agents by** order, without the project section titles.
   Each row's subtitle shows both the pane title and the branch, separated by a middle dot,
   regardless of the sidebar's title-or-branch setting; a live Workflow role badge replaces it.
   Clicking a row, or choosing one of those actions, brings Prowl forward first and then behaves
@@ -144,6 +145,9 @@ Settings → Agents → Display → **Agent Island**:
 - **Toggle Agent Island** records the same binding as Shortcuts, with shared conflict, clear,
   and reset behavior. The globe indicates system-wide scope; its tooltip explains the global grab.
   Failed registration appears in the shortcut row.
+- **Show/Hide Agent Island** (default ⌘⌥⇧P) toggles **Show Agent Island** from the keyboard,
+  including from other apps once the island has been enabled since launch, so a hidden island can
+  be brought back with the same chord. See [Keyboard Shortcuts](../reference/keyboard-shortcuts.md).
 - **Silent Opacity** (`agentIslandSilentOpacity`, default 35%, range 20–100%) controls the quiet
   floating bar. It does not affect notched monitors. Slider changes persist when editing ends.
 
@@ -164,4 +168,5 @@ Active Agents already reports.
 On a notched display the bar sits on top of the menu bar, so while the roster is non-empty the
 wing on each side of the cutout (about 120pt) covers that part of the menu bar band. A menu title
 or status item that lands under a wing is not clickable until the island disappears; apps with
-very long menu bars are the ones affected.
+very long menu bars are the ones affected. Press **Show/Hide Agent Island** (default ⌘⌥⇧P) to hide
+the island while you reach those items, then press it again to bring the island back.

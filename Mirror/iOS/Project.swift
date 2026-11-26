@@ -38,17 +38,38 @@ let project = Project(
       name: "ProwlMirror-iOS",
       destinations: destinations,
       product: .app,
-      bundleId: "com.awhisper.ProwlMirror-iOS",
+      bundleId: "com.onevcat.prowl.mirror",
       infoPlist: nil,
       sources: ["../Shared/*.swift"],
+      // Conversation fixtures feed the DEBUG fixture mode and UI tests without a Host.
+      // LICENSE ships the MIT notice with every distributed copy of the app.
+      resources: ["../Fixtures/conversation/*.events.jsonl", "LICENSE", "Push/**/*.strings"],
       buildableFolders: ["ProwlMirror-iOS"],
+      dependencies: [.target(name: "ProwlMirror-iOSNotificationService")],
       settings: settings("App", productName: "ProwlMirror-iOS")
+    ),
+    // Opens Mirror pushes (docs-ai 095). It compiles only the push files that it shares with
+    // the app, and the push strings that the gateway's fallback alert names.
+    .target(
+      name: "ProwlMirror-iOSNotificationService",
+      destinations: destinations,
+      product: .appExtension,
+      bundleId: "com.onevcat.prowl.mirror.NotificationService",
+      infoPlist: nil,
+      sources: [
+        "../Shared/MirrorPushCrypto.swift",
+        "ProwlMirror-iOS/Infrastructure/MirrorPushKeyStore.swift",
+        "ProwlMirror-iOS/Infrastructure/MirrorPushNotification.swift",
+      ],
+      resources: ["Push/**/*.strings"],
+      buildableFolders: ["NotificationService"],
+      settings: settings("NotificationService", productName: "ProwlMirror-iOSNotificationService")
     ),
     .target(
       name: "ProwlMirror-iOSTests",
       destinations: destinations,
       product: .unitTests,
-      bundleId: "com.awhisper.ProwlMirror-iOSTests",
+      bundleId: "com.onevcat.prowl.mirrorTests",
       infoPlist: nil,
       buildableFolders: ["ProwlMirror-iOSTests"],
       dependencies: [.target(name: "ProwlMirror-iOS")],
@@ -58,7 +79,7 @@ let project = Project(
       name: "ProwlMirror-iOSUITests",
       destinations: destinations,
       product: .uiTests,
-      bundleId: "com.awhisper.ProwlMirror-iOSUITests",
+      bundleId: "com.onevcat.prowl.mirrorUITests",
       infoPlist: nil,
       buildableFolders: ["ProwlMirror-iOSUITests"],
       dependencies: [.target(name: "ProwlMirror-iOS")],
