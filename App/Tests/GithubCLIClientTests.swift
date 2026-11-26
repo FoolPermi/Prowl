@@ -165,16 +165,16 @@ struct GithubCLIClientTests {
 
     let calls = await probe.snapshot()
     let target = ["--repo", "github.enterprise.test/octo/repo"]
-    #expect(
-      calls.map(\.arguments) == [
-        [
-          "run", "list", "--branch", "feature", "--limit", "1", "--json",
-          "databaseId,workflowName,name,displayTitle,status,conclusion,createdAt,updatedAt",
-        ] + target,
-        ["run", "rerun", "7", "--failed"] + target,
-        ["run", "view", "7", "--log-failed"] + target,
-        ["run", "view", "7", "--log"] + target,
-      ])
+    let expected: [[String]] = [
+      [
+        "run", "list", "--branch", "feature", "--limit", "1", "--json",
+        "databaseId,workflowName,name,displayTitle,status,conclusion,createdAt,updatedAt",
+      ] + target,
+      ["run", "rerun", "7", "--failed"] + target,
+      ["run", "view", "7", "--log-failed"] + target,
+      ["run", "view", "7", "--log"] + target,
+    ]
+    #expect(calls.map(\.arguments) == expected)
     #expect(calls.allSatisfy { $0.currentDirectoryURL == nil })
   }
 
