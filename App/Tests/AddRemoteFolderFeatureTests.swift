@@ -145,8 +145,8 @@ struct AddRemoteFolderFeatureTests {
     let local = URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "prowl-hidden-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: local, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: local) }
-    // The stored form of a local folder ends in a slash.
-    let localPath = PathPolicy.trimmingTrailingSlashes(local.path(percentEncoded: false)) + "/"
+    // The stored form of a local folder is its canonical path, without a trailing slash.
+    let localPath = PathPolicy.identifier(for: local)
     let remote = RemoteRepositoryFixtures.location("/home/dev/app")
     let remoteWorktreeID = RemoteRepositoryFixtures.location("/home/dev/app-side").id
     let entries = [
@@ -201,8 +201,8 @@ struct AddRemoteFolderFeatureTests {
     let remote = RemoteRepositoryFixtures.location("/home/dev/app").id
     let saved = LockIsolated<SidebarLayout?>(nil)
     var state = RepositoriesFeature.State()
-    state.repositoryRoots = [.local(URL(filePath: "/tmp/a/")), .local(URL(filePath: "/tmp/b/"))]
-    state.sidebarLayout = SidebarLayout(repositoryIDs: ["/tmp/a/", remote, "/tmp/b/"])
+    state.repositoryRoots = [.local(URL(filePath: "/tmp/a")), .local(URL(filePath: "/tmp/b"))]
+    state.sidebarLayout = SidebarLayout(repositoryIDs: ["/tmp/a", remote, "/tmp/b"])
     let store = TestStore(initialState: state) {
       RepositoriesFeature()
     } withDependencies: {
@@ -210,11 +210,11 @@ struct AddRemoteFolderFeatureTests {
       $0.repositoryPersistence.saveSidebarLayout = { layout in saved.setValue(layout) }
     }
 
-    await store.send(.worktreeOrdering(.sidebarItemMoved(.repository("/tmp/b/"), .topLevel(before: "/tmp/a/")))) {
-      $0.sidebarLayout = SidebarLayout(repositoryIDs: ["/tmp/b/", "/tmp/a/", remote])
+    await store.send(.worktreeOrdering(.sidebarItemMoved(.repository("/tmp/b"), .topLevel(before: "/tmp/a")))) {
+      $0.sidebarLayout = SidebarLayout(repositoryIDs: ["/tmp/b", "/tmp/a", remote])
     }
     await store.finish()
-    #expect(saved.value?.repositoryIDs == ["/tmp/b/", "/tmp/a/", remote])
+    #expect(saved.value?.repositoryIDs == ["/tmp/b", "/tmp/a", remote])
   }
 
   /// A snapshot without remote repositories, as a session without the flag writes it,

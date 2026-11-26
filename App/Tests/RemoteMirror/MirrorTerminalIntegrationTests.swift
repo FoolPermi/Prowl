@@ -850,7 +850,7 @@ struct MirrorTerminalIntegrationTests {
     defer { fixture.close() }
     let dormant = fixture.directory.appending(path: "dormant")
     try FileManager.default.createDirectory(at: dormant, withIntermediateDirectories: true)
-    let dormantID = dormant.standardizedFileURL.path(percentEncoded: false)
+    let dormantID = PathPolicy.identifier(for: dormant)
     var initial = AppFeature.State()
     initial.repositories.repositories = IdentifiedArray(uniqueElements: [
       Repository(id: dormantID, rootURL: dormant, name: "Dormant", kind: .plain, worktrees: [])

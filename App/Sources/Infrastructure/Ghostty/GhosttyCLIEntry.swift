@@ -63,8 +63,12 @@ nonisolated enum GhosttyBundledResources {
   /// Points libghostty at the resources in the app bundle (themes, shell integration,
   /// terminfo), whatever the parent process set.
   static func export(from bundle: Bundle = .main) {
+    // `Bundle.resourceURL` can be relative in some hosts (the test runner, and a bundle
+    // created at runtime on macOS 15). libghostty reads the variable as a path, so resolve
+    // it against the bundle first; a relative value only worked when the caller's working
+    // directory happened to be the app bundle.
     // No directory hint: the value keeps no trailing slash, as it had before.
-    guard let resourceURL = bundle.resourceURL?.appending(path: "ghostty") else { return }
+    guard let resourceURL = bundle.resourceURL?.absoluteURL.appending(path: "ghostty") else { return }
     setenv("GHOSTTY_RESOURCES_DIR", resourceURL.path(percentEncoded: false), 1)
   }
 }

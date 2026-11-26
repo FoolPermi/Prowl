@@ -7,12 +7,13 @@ import Testing
 struct RepositoryLocationTests {
   private let hostProfileID = UUID(uuidString: "5C1F0A8E-7D1B-4C63-9A3E-2F1B6C9D0E42")!
 
-  @Test func localIDIsTheURLPathUnchanged() {
+  /// The fork stores a canonical local ID: the standardized URL path without the trailing slash
+  /// that macOS 15's Foundation adds to an existing directory (see `PathPolicy`).
+  @Test func localIDIsTheCanonicalURLPath() {
     let directory = URL(fileURLWithPath: "/tmp/work/app/", isDirectory: true)
     let file = URL(fileURLWithPath: "/tmp/work/app", isDirectory: false)
 
-    #expect(RepositoryLocation.local(directory).id == directory.path(percentEncoded: false))
-    #expect(RepositoryLocation.local(directory).id == "/tmp/work/app/")
+    #expect(RepositoryLocation.local(directory).id == "/tmp/work/app")
     #expect(RepositoryLocation.local(file).id == "/tmp/work/app")
   }
 
@@ -47,11 +48,12 @@ struct RepositoryLocationTests {
     "/tmp/work/a:b",
     "/tmp/work/日本語",
   ])
-  func localIDRoundTripsByteForByte(id: String) {
+  func localIDRoundTripsToItsCanonicalForm(id: String) {
     let decoded = RepositoryLocation(id: id)
+    let canonical = PathPolicy.trimmingTrailingSlash(id)
 
-    #expect(decoded?.id == id)
-    #expect(decoded?.localURL?.path(percentEncoded: false) == id)
+    #expect(decoded?.id == canonical)
+    #expect(decoded?.localURL.map(PathPolicy.identifier(for:)) == canonical)
   }
 
   @Test(arguments: [
@@ -209,7 +211,7 @@ struct RepositoryIDNormalizerTests {
 }
 
 struct PersistedRepositoryEntryLocationTests {
-  @Test func aLocalEntryOfAnExistingDirectoryKeepsTheTrailingSlashOfItsID() throws {
+  @Test func aLocalEntryOfAnExistingDirectoryHasACanonicalID() throws {
     let directory = FileManager.default.temporaryDirectory.appending(path: "prowl-entry-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -217,7 +219,7 @@ struct PersistedRepositoryEntryLocationTests {
     let entry = PersistedRepositoryEntry(path: path, kind: .git)
 
     #expect(entry.location == .local(URL(fileURLWithPath: path)))
-    #expect(entry.location.id == path + "/")
+    #expect(entry.location.id == path)
   }
 
   @Test func aMalformedRemoteEntryIsDroppedInsteadOfLoadedAsALocalPath() {

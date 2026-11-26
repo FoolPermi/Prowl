@@ -294,7 +294,7 @@ struct WorkflowRunAdmissionTests {
     ).get()
     let run = admitted.session.run
     #expect(run.id == expectedRunID)
-    #expect(run.context.scope == .repo(repositoryID: fixture.repoRoot.path(percentEncoded: false)))
+    #expect(run.context.scope == .repo(repositoryID: PathPolicy.identifier(for: fixture.repoRoot)))
     #expect(run.context.worktree.branch == "feat/x")
     #expect(run.inputs["rounds"] == "3")
     #expect(
