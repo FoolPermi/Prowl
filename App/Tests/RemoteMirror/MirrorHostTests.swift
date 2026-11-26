@@ -1507,7 +1507,7 @@ struct MirrorHostTests {
     // The prompt is answered and the phone leaves before the next refresh.
     states[pane] = .working
     client.connection.close()
-    for await online in Observations({ host.isOnline(identity.devices[0].id) }) where !online { break }
+    await waitUntil { !host.isOnline(identity.devices[0].id) }
     sender.refresh()
     await sender.settle()
     #expect(await gateway.calls.isEmpty)
@@ -1600,7 +1600,7 @@ struct MirrorHostTests {
     #expect(saved.devices[0].push?.token == new)
     // The phone leaves: the prompt held while it was online goes out once, with the new token.
     client.connection.close()
-    for await online in Observations({ host.isOnline(identity.devices[0].id) }) where !online { break }
+    await waitUntil { !host.isOnline(identity.devices[0].id) }
     sender.refresh()
     await sender.settle()
     #expect(await gateway.tokens == [old, new])
@@ -1643,7 +1643,7 @@ struct MirrorHostTests {
     #expect(await gateway.calls.isEmpty)
 
     client.connection.close()
-    for await online in Observations({ host.isOnline(Self.identity.devices[0].id) }) where !online { break }
+    await waitUntil { !host.isOnline(Self.identity.devices[0].id) }
     sender.refresh()
     await sender.settle()
     sender.refresh()
