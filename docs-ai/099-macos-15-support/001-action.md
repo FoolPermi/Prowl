@@ -183,3 +183,61 @@ this change.
   branch-name model still need a macOS 26 machine to look at.
 - `make test-all`'s iOS and Android mirror suites and the zig-built GhosttyKit path were not
   run in this environment.
+
+## Upstream sync: 731 commits through 73d7f300 (2026-11-26)
+
+The fork merged `onevcat/Prowl` `main` into `master` (731 commits, 23 conflicted files,
+1008 files changed). The merge keeps upstream's new repository architecture and moves the
+macOS 15 fixes into the places that survive it.
+
+### Architecture choices
+
+- Upstream replaced the URL-based repository roots with `RepositoryLocation` and
+  `Repository.terminalWorktree`. The fork keeps that model. Every path-derived ID and
+  displayed path is still canonical: `RepositoryLocation.id`, `.path` and `.displayPath`
+  now run the URL through `PathPolicy`, so macOS 15's trailing slash cannot split a key.
+  Upstream's `RepositoryLocationTests` fixtures that spell a directory ID with a slash and
+  the tests that derive IDs from `standardizedFileURL.path(…)` use the canonical form.
+  `terminalWorktree` already wraps the same `capabilities` check the fork used, so the
+  capability semantics are unchanged.
+- The fork's non-isolated deinits survive (`GhosttyRuntime`, `CanvasSupportViews`, and the
+  rest), including the compiler-gated `nonisolated deinit` for Swift 6.1 toolchains. Upstream
+  added a live-pointer registry to `GhosttyRuntime`; its two sets are now
+  `nonisolated(unsafe)` behind an `NSLock`, because a non-isolated deinit must unregister
+  them and the runtime can be released off the main actor.
+- The sidebar keeps upstream's group/drag-context rewrite. The fork's macOS 15 drag-end
+  monitor arms from the new `SidebarLayoutDragContext` in `draggableSidebarItem`, and
+  `sidebarDragSessionEnded` still gates `onDragSessionUpdated`.
+- Liquid Glass stays behind `prowlGlass`; upstream's newer accessibility container
+  (`accessibilityElement(children: .contain)`) is kept alongside it.
+- The fork's Makefile `install-release-local` and README fork section are kept. Upstream's
+  `ensure-ghostty` dependency and `PROWL_CI_BUILD_SETTINGS` are merged into the local test
+  target next to `APP_TEST_PARALLEL_ARGS`.
+
+### New macOS 15 portability findings
+
+- **`Bundle.resourceURL` can be relative.** In the ghostty CLI entry, `appBundle(executableURL:)`
+  creates a `Bundle(url:)` whose `resourceURL` is `Contents/Resources` relative to the bundle
+  URL on macOS 15 (upstream's macOS 26 CI does not see this). `GhosttyBundledResources.export`
+  passed `path(percentEncoded: false)` straight to `GHOSTTY_RESOURCES_DIR`, so libghostty
+  resolved it against the caller's working directory: `ghostty +list-themes` found no bundled
+  themes unless the shell was inside the app bundle. Resolve with `absoluteURL` before
+  exporting. `CLIInstallClient` already worked around the same Foundation behavior by
+  building from `bundleURL`.
+- **Swift 6.2-only `Observations`.** Upstream's mirror disconnect tests wait on
+  `Observations({ host.isOnline(…) })`, which is macOS 26-only. They now use the suite's
+  `waitUntil` helper.
+- **Mise pins zig 0.17.0, which the public mirrors do not serve yet.** The fork builds with
+  the prebuilt GhosttyKit artifact for the merged pin (9811138) and runs make targets with
+  `MISE_DISABLE_TOOLS=zig` when zig is not needed; the local zig build path is untested here.
+- **docs-ai numbering.** The fork-only entry moved from `083-macos-15-support` to
+  `099-macos-15-support` because upstream now owns 083 (`trae-cli-support`) through 098.
+
+### Verification
+
+`make build-app` succeeds against the 9811138 GhosttyKit artifact and Xcode 26.3. `make check`
+passes. `make test` passes after adapting the fixtures above; the only failures were
+load-dependent flakes that pass when rerun alone (`MirrorHostConversationTests`,
+`RemoteShellCommandTests`, `RemoteAgentDetectionTests`). The mirror suite's
+`remoteShellCreationInDormantWorktreePreservesHostSelection` now passes: its dormant-folder id
+is canonical, so the earlier trailing-slash note above no longer applies.
