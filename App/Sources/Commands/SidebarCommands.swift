@@ -119,8 +119,6 @@ struct SidebarCommands: Commands {
       let title: String.LocalizationValue = "Select Book \(index + 1)"
       Button(String(localized: title)) {
         store.send(.repositories(.selectShelfBook(index + 1)))
-      } label: {
-        Text(title)
       }
       .modifier(KeyboardShortcutModifier(shortcut: keyboardShortcut(for: commandID)))
       .help(helpText(title: title, commandID: commandID))

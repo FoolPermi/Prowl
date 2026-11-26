@@ -126,8 +126,6 @@ struct WorktreeCommands: Commands {
         if let codeHostWorktreeID {
           store.send(.repositories(.githubIntegration(.pullRequestAction(codeHostWorktreeID, .openOnCodeHost))))
         }
-      } label: {
-        Text(codeHostLabel)
       }
       .modifier(KeyboardShortcutModifier(shortcut: keyboardShortcut(for: AppShortcuts.CommandID.openPullRequest)))
       .help(
