@@ -217,7 +217,7 @@ struct SidebarPresentationTests {
       worktrees: [makeWorktree(id: repoRoot, name: "main", repoRoot: repoRoot)]
     )
     var state = makeState(repositories: [repository])
-    state.repositoryRoots = [URL(fileURLWithPath: repoRoot, isDirectory: true)]
+    state.repositoryRoots = [.local(URL(fileURLWithPath: repoRoot, isDirectory: true))]
 
     let presentation = state.sidebarPresentation(expandedRepositoryIDs: [repository.id])
 
